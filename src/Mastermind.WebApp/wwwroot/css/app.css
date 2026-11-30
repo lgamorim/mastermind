@@ -17,8 +17,8 @@ body {
     font-size: 1rem;
     font-weight: 400;
     line-height: 1.5;
-    color: #212529;
-    background-color: #fff;
+    color: var(--color-text);
+    background-color: var(--color-page);
     -webkit-text-size-adjust: 100%;
 }
 
@@ -60,6 +60,58 @@ button {
    any display a component style sets. */
 [hidden] {
     display: none !important;
+}
+
+/* === Page colors ===
+   Everything around the board takes its colors from here, each as
+   light-dark(light, dark). The board, shield, pegs and the help dialog's slice of
+   the board are the physical game and keep their own colors in both themes.
+
+   The page is light unless <html> carries data-theme="dark". theme.js decides
+   which, from the player's choice or, until they make one, the device's setting,
+   before the first paint. color-scheme picks the half of each light-dark() that
+   applies, and turns the browser's own parts, such as the scrollbars, to match.
+
+   Dark is game night: the board on a walnut table, with the game's own two
+   colors doing the work around it. Light writes in the board's wine on paper;
+   dark writes in the shield's cream, and filled buttons are the board's wine.
+   Body text is a near-neutral grey so the cream, the only saturated warm color
+   off the board, still marks headings and links.
+
+   Text pairs meet 4.5:1 contrast in both themes, the distribution bars 3:1. */
+:root {
+    color-scheme: light;
+    --color-page: light-dark(#fff, #1f1611);
+    --color-text: light-dark(#212529, #d4d1cd);
+    --color-panel-text: light-dark(#1f2937, #d4d1cd);
+    --color-text-secondary: light-dark(#4b5563, #b8b3ad);
+    --color-text-muted: light-dark(#6b7280, #9d9790);
+    --color-surface: light-dark(#fff, #2a1f19);
+    --color-surface-hover: light-dark(#f5eded, #362820);
+    --color-border: light-dark(#e5e0d6, #45342a);
+    --color-divider: light-dark(#eadfdf, #45342a);
+    --color-accent: light-dark(#5a1117, #f0e6c8);
+    --color-accent-strong: #5a1117;
+    --color-accent-strong-hover: #7a1a22;
+    --color-on-accent: light-dark(#fff, #f0e6c8);
+    --color-focus: light-dark(#b45309, #f59e0b);
+    --color-notice-bg: light-dark(#fef3c7, #3d2b0b);
+    --color-notice-text: light-dark(#78350f, #fde68a);
+    --color-bar: light-dark(#a8636a, #86705a);
+    --color-backdrop: light-dark(rgba(31, 8, 10, 0.55), rgba(0, 0, 0, 0.65));
+    /* A control that is switched on (the Coach button) is lit amber in both
+       themes, labelled in wine: the cream that labels dark's other controls
+       would vanish on the amber. */
+    --color-lit: #fcd34d;
+    --color-on-lit: #5a1117;
+    /* The ring that keeps a key peg of the page's own color visible off the
+       board, in the help's legend: the white one on a light page, the black
+       one on a dark page. */
+    --key-edge: light-dark(rgba(0, 0, 0, 0.35), rgba(240, 230, 200, 0.5));
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
 }
 
 /* === Fonts ===
@@ -107,6 +159,14 @@ button {
     --key-black: #111;
     --key-white: #f0f0f0;
     --key-empty: rgba(0, 0, 0, 0.35);
+}
+
+/* === Board shape ===
+   The page footer lines its ends up with the board's rounded corners, and the
+   two components' scoped styles don't reach each other, so the radius lives
+   here, once. */
+:root {
+    --board-radius: 14px;
 }
 
 /* === Blazor template === */

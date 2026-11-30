@@ -9,6 +9,20 @@ namespace Mastermind.WebApp.UnitTests;
 
 public class MainLayoutTests : BunitContext
 {
+    public MainLayoutTests()
+    {
+        JSInterop.Setup<string?>("mastermindTheme.get").SetResult("light");
+    }
+
+    [Fact]
+    public void Should_OfferTheThemeToggleInTheFooter_When_Rendered()
+    {
+        var cut = Render<MainLayout>(parameters => parameters
+            .Add(layout => layout.Body, (RenderFragment)(builder => builder.AddContent(0, "The page"))));
+
+        cut.FindAll("footer .theme-toggle").Should().ContainSingle();
+    }
+
     [Fact]
     public void Should_ShowTheAppVersion_When_Rendered()
     {

@@ -1,8 +1,26 @@
-/* Quiet, under everything: it is there for whoever needs to know which build they
-   have. The grey is as light as small text can go and still meet 4.5:1 contrast. */
-.app-version {
-    padding: 0 1rem 1.5rem;
-    color: #6b7280;
+/* Quiet, under everything: the theme setting, and the build for whoever needs to
+   know which one they have. The footer takes the game column's width, then
+   steps in by the board's corner radius, so the setting starts and the
+   version ends under the two points where the board's bottom edge leaves its
+   rounded corners. */
+.app-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 0 calc(1rem + var(--board-radius)) 1.5rem;
     font-size: 0.75rem;
-    text-align: center;
+}
+
+/* The toggle's padding gives it a focus ring and a larger target; pulling it
+   back by the same amount starts its label, not its padding, at that point. */
+.app-footer ::deep .theme-toggle {
+    margin-left: -0.375rem;
+}
+
+/* The grey is as light as small text can go and still meet 4.5:1 contrast. */
+.app-version {
+    color: var(--color-text-muted);
 }
