@@ -1,11 +1,11 @@
-@using System.Globalization
-
-@* role="status" so screen readers announce each new count without moving focus. *@
+@* role="status" so screen readers announce each new count without moving focus. The
+   count is for them only: the Coach button shows it on screen, so the panel appears
+   only when there is a warning. *@
 <div class="coach" role="status">
-    <p class="coach-count">@CountMessage()</p>
+    <p class="coach-count visually-hidden">@CoachCount.Sentence(Notes)</p>
     @if (Latest is { ContradictedAttempt: { } contradicted } latest)
     {
-        <p class="coach-warning">Guess @latest.Attempt couldn't have been the code: it contradicts the feedback on guess @contradicted.</p>
+        <p class="coach-warning">Guess @latest.Attempt couldn't have been the code because it contradicts the feedback on guess @contradicted.</p>
     }
 </div>
 
@@ -15,11 +15,4 @@
     public IReadOnlyList<CoachNote> Notes { get; set; } = [];
 
     private CoachNote? Latest => Notes.Count > 0 ? Notes[^1] : null;
-
-    private string CountMessage() => Latest switch
-    {
-        null => $"{Coach.TotalCodes.ToString("N0", CultureInfo.InvariantCulture)} codes are possible.",
-        { CodesRemaining: 1 } => "1 code still fits the feedback.",
-        { CodesRemaining: var count } => $"{count.ToString("N0", CultureInfo.InvariantCulture)} codes still fit the feedback.",
-    };
 }

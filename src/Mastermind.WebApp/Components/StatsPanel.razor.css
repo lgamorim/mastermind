@@ -41,24 +41,29 @@
     color: #1f2937;
 }
 
-/* Centered over the tiles, as the subtitle is over the chart. letter-spacing also
-   trails the last letter, so the left padding matches it to keep the word centered. */
+/* Centered over the tiles, as the subtitle is over the chart, and set like the
+   game's title: the serif in its bold, in sentence case. */
 .stats-title {
     margin: 0 0 0.75rem;
-    padding-left: 0.08em;
     text-align: center;
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
     color: #5a1117;
 }
 
+/* In the title's serif too, a size up from the sans it replaced, which ran
+   larger for its size; it stays grey, below the panel's maroon title. */
 .stats-subtitle {
     margin: 1rem 0 0.5rem;
     text-align: center;
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
     color: #4b5563;
 }
 
@@ -90,6 +95,27 @@
     font-size: 0.75rem;
     font-weight: 500;
     color: #6b7280;
+}
+
+/* === Between the numbers and the chart === */
+
+/* Four black key pegs, the feedback that cracks a code, set two by two as on
+   the board, in its key peg black, between the headline numbers and the
+   chart. The gap is about as narrow, for their size, as the board's. */
+.stats-keys {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: center;
+    gap: 0.125rem;
+    margin-top: 1rem;
+}
+
+.stats-keys > span {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--key-black);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
 }
 
 /* === Guess distribution === */

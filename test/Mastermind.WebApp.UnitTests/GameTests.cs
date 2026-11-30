@@ -65,6 +65,61 @@ public class GameTests : BunitContext
     }
 
     [Fact]
+    public void Should_ReadTheTitleAsMastermind_When_AScreenReaderReachesIt()
+    {
+        var cut = Render<Game>();
+
+        var spoken = cut.Find("h1.game-title > .visually-hidden");
+        var drawn = cut.Find("h1.game-title > .game-title-mark");
+
+        spoken.TextContent.Should().Be("Mastermind");
+        drawn.GetAttribute("aria-hidden").Should().Be("true");
+    }
+
+    [Fact]
+    public void Should_DotTheTitlesIWithAPeg_When_ThePageRenders()
+    {
+        var cut = Render<Game>();
+
+        var mark = cut.Find("h1.game-title > .game-title-mark");
+        var peggedLetter = cut.Find(".game-title-mark > .game-title-peg");
+
+        // A dotless i (U+0131), so the peg is the only dot the letter has.
+        mark.TextContent.Should().Be("Masterm\u0131nd");
+        peggedLetter.TextContent.Should().Be("\u0131");
+    }
+
+    [Fact]
+    public void Should_FinishTheCodeAfterTheTitle_When_ThePageRenders()
+    {
+        var cut = Render<Game>();
+
+        var pegs = cut.FindAll(".game-title-mark > .game-title-code > span");
+
+        // With the red peg dotting the i, the title reads as a four-peg code.
+        pegs.Select(peg => peg.ClassName).Should().Equal("peg--blue", "peg--yellow", "peg--green");
+    }
+
+    [Fact]
+    public void Should_PutHowToPlayBeforeCoach_When_ThePageRenders()
+    {
+        var cut = Render<Game>();
+
+        var controls = cut.FindAll(".options-end > .coach-toggle, .options-end > .btn-help");
+
+        controls.Select(control => control.ClassList.First()).Should().Equal("btn-help", "coach-toggle");
+    }
+
+    [Fact]
+    public void Should_FocusNothing_When_TheAppOpensOnTheGame()
+    {
+        Render<App>();
+
+        // Blazor moves focus through this JS function; the page opens like any other, with none.
+        JSInterop.Invocations.Should().NotContain(call => call.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void Should_NotSaveTheFirstGame_When_ThePageOpensWithNoSavedGame()
     {
         var cut = Render<Game>();
@@ -663,19 +718,54 @@ public class GameTests : BunitContext
 
         cut.Find(".btn-new-game").Click();
 
-        cut.Find(".coach-toggle input").HasAttribute("checked").Should().BeFalse();
+        var coach = cut.Find(".coach-toggle");
+        coach.GetAttribute("aria-pressed").Should().Be("false");
+        coach.TextContent.Trim().Should().Be("Coach");
         cut.FindAll(".coach").Should().BeEmpty();
     }
 
     [Fact]
-    public void Should_ShowTheCoach_When_ItIsSwitchedOn()
+    public void Should_ShowHowManyCodesArePossibleOnTheCoachButton_When_ItIsSwitchedOn()
     {
         var cut = Render<Game>();
         cut.Find(".btn-new-game").Click();
 
-        cut.Find(".coach-toggle input").Change(true);
+        cut.Find(".coach-toggle").Click();
 
+        var coach = cut.Find(".coach-toggle");
+        coach.GetAttribute("aria-pressed").Should().Be("true");
+        coach.TextContent.Trim().Should().Be("1,296");
         cut.Find(".coach-count").TextContent.Should().Be("1,296 codes are possible.");
+    }
+
+    [Fact]
+    public void Should_NameWhatTheCoachButtonCounts_When_ItIsSwitchedOn()
+    {
+        var cut = Render<Game>();
+        cut.Find(".btn-new-game").Click();
+
+        cut.Find(".coach-toggle").Click();
+
+        // A bare number would leave screen-reader users and anyone hovering guessing what it counts.
+        var coach = cut.Find(".coach-toggle");
+        coach.GetAttribute("aria-label").Should().Be("Coach: 1,296 codes are possible.");
+        coach.GetAttribute("title").Should().Be("1,296 codes are possible.");
+    }
+
+    [Fact]
+    public void Should_CountDownOnTheCoachButton_When_AGuessIsPlayed()
+    {
+        // Secret is Red Blue Yellow Green: four Reds score one black, which 500 codes fit
+        // (one Red in any of four places, any of the five other colors in the other three).
+        var cut = Render<Game>();
+        cut.Find(".btn-new-game").Click();
+        cut.Find(".coach-toggle").Click();
+
+        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Red, CodePeg.Red]);
+
+        var coach = cut.Find(".coach-toggle");
+        coach.TextContent.Trim().Should().Be("500");
+        coach.GetAttribute("aria-label").Should().Be("Coach: 500 codes still fit the feedback.");
     }
 
     [Fact]
@@ -684,7 +774,7 @@ public class GameTests : BunitContext
         // Secret is Red Blue Yellow Green: four Reds score one black, so four Blues cannot be the code.
         var cut = Render<Game>();
         cut.Find(".btn-new-game").Click();
-        cut.Find(".coach-toggle input").Change(true);
+        cut.Find(".coach-toggle").Click();
         PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Red, CodePeg.Red]);
 
         PlayGuess(cut, [CodePeg.Blue, CodePeg.Blue, CodePeg.Blue, CodePeg.Blue]);
@@ -716,10 +806,14 @@ public class GameTests : BunitContext
     {
         var cut = Render<Game>();
         cut.Find(".btn-new-game").Click();
-        cut.Find(".coach-toggle input").Change(true);
+        cut.Find(".coach-toggle").Click();
 
-        cut.Find(".coach-toggle input").Change(false);
+        cut.Find(".coach-toggle").Click();
 
+        var coach = cut.Find(".coach-toggle");
+        coach.GetAttribute("aria-pressed").Should().Be("false");
+        coach.TextContent.Trim().Should().Be("Coach");
+        coach.GetAttribute("aria-label").Should().Be("Coach");
         cut.FindAll(".coach").Should().BeEmpty();
     }
 
@@ -751,7 +845,7 @@ public class GameTests : BunitContext
     {
         var cut = Render<Game>();
 
-        cut.Find(".mode-daily").TextContent.Should().Be("Daily #9");
+        cut.Find(".mode-daily").GetAttribute("aria-label").Should().Be("Daily #9");
         cut.Find(".mode-free").GetAttribute("aria-pressed").Should().Be("true");
         cut.Find(".mode-daily").GetAttribute("aria-pressed").Should().Be("false");
     }
@@ -765,7 +859,7 @@ public class GameTests : BunitContext
 
         var cut = Render<Game>();
 
-        cut.Find(".mode-daily").TextContent.Should().Be("Daily #9");
+        cut.Find(".mode-daily").GetAttribute("aria-label").Should().Be("Daily #9");
     }
 
     [Fact]
@@ -776,6 +870,18 @@ public class GameTests : BunitContext
         var cut = Render<Game>();
 
         cut.FindAll(".mode-daily").Should().BeEmpty();
+    }
+
+    // The button keeps one width whatever the number has grown to, so the mode
+    // switch stays on one line on narrow phones; the number is in its name and
+    // tooltip, and in the messages and share text that identify a puzzle.
+    [Fact]
+    public void Should_LabelTheDailyButtonWithoutItsNumber_When_ThePageRenders()
+    {
+        var cut = Render<Game>();
+
+        cut.Find(".mode-daily").TextContent.Should().Be("Daily");
+        cut.Find(".mode-daily").GetAttribute("title").Should().Be("Daily #9");
     }
 
     [Fact]
@@ -888,7 +994,8 @@ public class GameTests : BunitContext
         cut.Render();
 
         cut.Find(".daily-new").TextContent.Should().Contain("A new puzzle is out: Daily #10");
-        cut.Find(".mode-daily").TextContent.Should().Be("Daily #10");
+        cut.Find(".mode-daily").GetAttribute("aria-label").Should().Be("Daily #10");
+        cut.Find(".mode-daily").GetAttribute("title").Should().Be("Daily #10");
         cut.Find(".mode-daily").GetAttribute("aria-pressed").Should().Be("false");
     }
 

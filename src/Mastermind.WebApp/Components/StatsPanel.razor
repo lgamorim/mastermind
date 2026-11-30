@@ -14,6 +14,9 @@
         <div class="stat"><dt>Best streak</dt><dd>@Stats.MaxStreak</dd></div>
     </dl>
 
+    @* Four black key pegs, the feedback that cracks a code: a decoration, so hidden from screen readers. *@
+    <div class="stats-keys" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
     <h3 class="stats-subtitle">Wins by number of guesses</h3>
 
     @if (Stats.Wins == 0)

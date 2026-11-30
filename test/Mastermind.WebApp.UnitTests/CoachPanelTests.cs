@@ -41,7 +41,7 @@ public class CoachPanelTests : BunitContext
         var cut = RenderWith(new CoachNote(1, 500, null), new CoachNote(2, 192, 1));
 
         cut.Find(".coach-warning").TextContent.Should()
-            .Be("Guess 2 couldn't have been the code: it contradicts the feedback on guess 1.");
+            .Be("Guess 2 couldn't have been the code because it contradicts the feedback on guess 1.");
     }
 
     [Fact]
@@ -50,6 +50,15 @@ public class CoachPanelTests : BunitContext
         var cut = RenderWith(new CoachNote(1, 500, null), new CoachNote(2, 192, 1), new CoachNote(3, 12, null));
 
         cut.FindAll(".coach-warning").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_KeepTheCountForScreenReadersOnly_When_Rendered()
+    {
+        var cut = RenderWith(new CoachNote(1, 256, null));
+
+        // The Coach button shows the count; the sentence stays here so each new count is announced.
+        cut.Find(".coach-count").ClassList.Should().Contain("visually-hidden");
     }
 
     [Fact]

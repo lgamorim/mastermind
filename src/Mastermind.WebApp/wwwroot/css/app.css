@@ -2,7 +2,8 @@
    The page was laid out on top of Bootstrap's Reboot layer, which came with the
    project template. The game uses none of Bootstrap's components, so instead of
    shipping the framework these are the Reboot rules the layout depends on, with
-   Reboot's own values. */
+   Reboot's own values, except that the body font leads with the game's own
+   (see Fonts below). */
 
 *,
 *::before,
@@ -12,7 +13,7 @@
 
 body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    font-family: "Mastermind Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     font-size: 1rem;
     font-weight: 400;
     line-height: 1.5;
@@ -59,6 +60,38 @@ button {
    any display a component style sets. */
 [hidden] {
     display: none !important;
+}
+
+/* === Fonts ===
+   Shipped with the game so its text looks the same on every device. Both are
+   Latin-only cuts of free fonts, renamed as their licences ask; their origin
+   and licences are in wwwroot/fonts. index.html preloads both, so they are in
+   hand before the page first draws. The device fonts after them in each
+   font-family only stand in if a file fails to load. */
+
+/* The title: TeX Gyre Pagella Bold, a Palatino lookalike. */
+@font-face {
+    font-family: "Mastermind Serif";
+    src: url("../fonts/mastermind-serif-bold.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Everything else: Source Sans 3, one variable file for weights 400 to 900. */
+@font-face {
+    font-family: "Mastermind Sans";
+    src: url("../fonts/mastermind-sans.woff2") format("woff2");
+    font-weight: 400 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* The title and the headings of the help dialog and statistics all set the
+   serif, and no component's scoped styles reach another's, so its stack is
+   named here, once. */
+:root {
+    --font-serif: "Mastermind Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
 /* === Peg colors ===

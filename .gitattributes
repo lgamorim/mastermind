@@ -1,3 +1,6 @@
 # Guarantee CRLF line endings for C# sources on checkout, regardless of each
 # contributor's core.autocrlf setting. Mirrors end_of_line = crlf in .editorconfig.
 *.cs text eol=crlf
+
+# Bundled web fonts are binary: never convert their line endings or diff them.
+*.woff2 binary

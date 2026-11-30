@@ -108,7 +108,8 @@ public class HelpDialogTests : BunitContext
         cut.Find(".btn-help").Click();
 
         cut.Find(".help-coach h3").TextContent.Should().Be("Coach");
-        cut.Find(".help-coach").TextContent.Should().Contain("1,296");
+        cut.Find(".help-coach").TextContent.Should().Contain("1,296")
+            .And.Contain("the Coach button shows");
     }
 
     [Fact]

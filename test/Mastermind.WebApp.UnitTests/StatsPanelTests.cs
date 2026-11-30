@@ -98,6 +98,21 @@ public class StatsPanelTests : BunitContext
         cut.Find(".stats-empty").TextContent.Should().Contain("No wins yet");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_SetFourBlackKeyPegsBetweenTheHeadlineNumbersAndTheChart_When_Rendered(bool hasWins)
+    {
+        var stats = hasWins ? SampleStats : GameStats.Empty.RecordLoss();
+
+        var cut = Render<StatsPanel>(parameters => parameters.Add(panel => panel.Stats, stats));
+
+        var keyPegs = cut.Find(".stats-tiles + .stats-keys");
+        keyPegs.GetAttribute("aria-hidden").Should().Be("true");
+        keyPegs.Children.Should().HaveCount(4);
+        cut.FindAll(".stats-keys + .stats-subtitle").Should().ContainSingle();
+    }
+
     [Fact]
     public void Should_ShowThePanelWithAHideToggle_When_FirstRendered()
     {

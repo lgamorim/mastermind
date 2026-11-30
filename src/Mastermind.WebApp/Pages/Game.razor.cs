@@ -1,4 +1,5 @@
 ﻿using Mastermind.Core;
+using Mastermind.WebApp.Components;
 using Mastermind.WebApp.Services;
 
 using Microsoft.AspNetCore.Components;
@@ -50,6 +51,12 @@ public partial class Game
     private IJSRuntime JS { get; set; } = default!;
 
     private bool AllSlotsFilled => _guessSlots.All(slot => slot is not null);
+
+    // Switched on, the Coach button's label is a bare count; its name and tooltip
+    // carry the sentence that says what the number counts.
+    private string CoachLabel => _coachOn ? $"Coach: {CoachCount.Sentence(GameState.CoachNotes)}" : "Coach";
+
+    private string? CoachTooltip => _coachOn ? CoachCount.Sentence(GameState.CoachNotes) : null;
 
     // The daily puzzle follows the player's own calendar, changing at their local midnight.
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
@@ -141,6 +148,8 @@ public partial class Game
         ResetBoardInput();
         await SaveProgressAsync(statsBefore);
     }
+
+    private void ToggleCoach() => _coachOn = !_coachOn;
 
     private void OpenFreePlay()
     {

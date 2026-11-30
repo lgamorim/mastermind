@@ -1,6 +1,7 @@
 ﻿<Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        @* No FocusOnNavigate: the app has one page, so it opens like any web page, with
+           nothing focused, and the first Tab lands on its first control. *@
     </Found>
 </Router>

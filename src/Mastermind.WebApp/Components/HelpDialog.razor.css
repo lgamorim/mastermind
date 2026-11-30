@@ -54,12 +54,16 @@
     background: #fff;
 }
 
+/* The dialog's title and section headings are set like the game's title: the
+   serif in its bold, in sentence case. The mode names below them stay in the
+   body font, one step down. */
 .help-header h2 {
     margin: 0;
-    font-size: 1.125rem;
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
     color: #5a1117;
 }
 
@@ -90,10 +94,11 @@
 
 .help h3 {
     margin: 0 0 0.5rem;
-    font-size: 0.8125rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
     color: #5a1117;
 }
 

@@ -55,7 +55,7 @@ Below the board, **Statistics** tracks your games in the same browser: games pla
 
 #### Daily puzzle (web app)
 
-Switch from **Free play** to **Daily #N** above the board to play the day's puzzle: the same secret code for everyone on the same calendar date, with a new one at your local midnight. Each day's puzzle can be played once. Your progress is saved separately, so you can switch back to your free-play game at any time and return. When it ends, **Share result** copies a spoiler-free summary built only from the feedback, ready to paste into a chat:
+Switch from **Free play** to **Daily** above the board to play the day's puzzle: the same secret code for everyone on the same calendar date, with a new one at your local midnight. Each day's puzzle can be played once. The puzzles are numbered from the first one; hover over **Daily** to see today's number, which also heads its result and share text. Your progress is saved separately, so you can switch back to your free-play game at any time and return. When it ends, **Share result** copies a spoiler-free summary built only from the feedback, ready to paste into a chat:
 
 ```
 Mastermind Daily #12 4/10
