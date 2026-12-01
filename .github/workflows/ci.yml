@@ -97,11 +97,18 @@ jobs:
           cp index.html 404.html
           find . \( -name '*.br' -o -name '*.gz' \) -delete
 
+      # A re-run uploads into the same workflow run, and the earlier attempt's
+      # artifact stays there; deploy-pages refuses to choose between two of the
+      # same name. Naming the artifact per attempt lets each re-run deploy only
+      # its own upload.
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: publish/wwwroot
 
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
