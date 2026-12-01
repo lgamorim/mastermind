@@ -128,7 +128,7 @@
     margin: 0 0 0.625rem;
     padding: 10px 12px;
     border-radius: 10px;
-    background: #5a1117;
+    background: var(--board-color);
 }
 
 .help-example-row {

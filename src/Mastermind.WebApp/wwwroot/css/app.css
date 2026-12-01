@@ -67,10 +67,14 @@ button {
    light-dark(light, dark). The board, shield, pegs and the help dialog's slice of
    the board are the physical game and keep their own colors in both themes.
 
-   The page is light unless <html> carries data-theme="dark". theme.js decides
-   which, from the player's choice or, until they make one, the device's setting,
-   before the first paint. color-scheme picks the half of each light-dark() that
-   applies, and turns the browser's own parts, such as the scrollbars, to match.
+   The page wears the theme named by data-theme on <html>: classic or
+   game-night. theme.js decides which, from the player's choice or, until they
+   make one, the device's setting, before the first paint. color-scheme picks
+   the half of each light-dark() that applies, and turns the browser's own
+   parts, such as the scrollbars, to match. The colors are declared on every
+   element that names a theme, not only on <html>, so a swatch in the theme
+   menu that names its theme shows that theme's colors whatever the page is
+   wearing.
 
    Dark is game night: the board on a walnut table, with the game's own two
    colors doing the work around it. Light writes in the board's wine on paper;
@@ -79,7 +83,8 @@ button {
    off the board, still marks headings and links.
 
    Text pairs meet 4.5:1 contrast in both themes, the distribution bars 3:1. */
-:root {
+:root,
+[data-theme] {
     color-scheme: light;
     --color-page: light-dark(#fff, #1f1611);
     --color-text: light-dark(#212529, #d4d1cd);
@@ -110,7 +115,7 @@ button {
     --key-edge: light-dark(rgba(0, 0, 0, 0.35), rgba(240, 230, 200, 0.5));
 }
 
-:root[data-theme="dark"] {
+[data-theme="game-night"] {
     color-scheme: dark;
 }
 
@@ -161,12 +166,20 @@ button {
     --key-empty: rgba(0, 0, 0, 0.35);
 }
 
-/* === Board shape ===
-   The page footer lines its ends up with the board's rounded corners, and the
-   two components' scoped styles don't reach each other, so the radius lives
-   here, once. */
-:root {
+/* === Board ===
+   The page footer lines its ends up with the board's rounded corners, the help
+   dialog draws a slice of the board, and the theme menu draws each theme's
+   board in its swatch; no component's scoped styles reach another's, so the
+   board's shape and colors live here, once. These are the board's own colors,
+   the same in Classic and Game night. Like the page colors, they are declared
+   on every element that names a theme. */
+:root,
+[data-theme] {
     --board-radius: 14px;
+    --board-color: #5a1117;
+    --shield-color: #f0e6c8;
+    --shield-hole-color: #c8b99a;
+    --peg-hole-color: #2e0808;
 }
 
 /* === Blazor template === */

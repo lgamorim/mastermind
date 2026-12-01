@@ -14,9 +14,10 @@
     font-size: 0.75rem;
 }
 
-/* The toggle's padding gives it a focus ring and a larger target; pulling it
-   back by the same amount starts its label, not its padding, at that point. */
-.app-footer ::deep .theme-toggle {
+/* The theme button's padding gives it a focus ring and a larger target;
+   pulling the menu back by the same amount starts its label, not its padding,
+   at that point. */
+.app-footer ::deep .theme-picker {
     margin-left: -0.375rem;
 }
 

@@ -277,7 +277,7 @@
 /* === Board === */
 
 .board {
-    background: #5a1117;
+    background: var(--board-color);
     border-radius: var(--board-radius);
     padding: 14px;
     box-shadow:
@@ -289,7 +289,7 @@
 /* === Shield === */
 
 .shield {
-    background: #f0e6c8;
+    background: var(--shield-color);
     border-radius: 8px;
     padding: 12px;
     display: flex;
@@ -303,7 +303,7 @@
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: #c8b99a;
+    background: var(--shield-hole-color);
     box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
@@ -393,7 +393,7 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: #2e0808;
+    background: var(--peg-hole-color);
     box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85), inset 0 1px 3px rgba(0, 0, 0, 0.6);
     flex-shrink: 0;
 }

@@ -1,0 +1,25 @@
+@inject IJSRuntime JS
+
+@* The theme menu in the footer. theme.js puts a theme on the page before Blazor
+   starts (the player's choice, or the one matching their device until they make
+   one), so the page opens in the right colors; this shows which theme is on and
+   lets the player choose another. It is a menu button: the button opens the list
+   of themes, the arrow keys, Home and End move through it, Enter or Space
+   chooses, and Escape, Tab or a click outside closes it unchanged. *@
+<div class="theme-picker">
+    <button type="button" class="theme-picker-button" aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" aria-controls="@(_open ? MenuId : null)" @ref="_button" @onclick="ToggleMenu">Theme: @_current.Name<span class="theme-picker-chevron" aria-hidden="true"></span></button>
+    @if (_open)
+    {
+        <div class="theme-picker-backdrop" @onclick="CloseFromOutside"></div>
+        <ul id="@MenuId" class="theme-menu" role="menu" aria-label="Theme" @onkeydown="OnMenuKeyDownAsync" @onkeydown:preventDefault>
+            @for (var i = 0; i < Themes.Length; i++)
+            {
+                var index = i;
+                var theme = Themes[index];
+                <li role="none">
+                    <button type="button" class="theme-menu-item" role="menuitemradio" aria-checked="@(theme == _current ? "true" : "false")" tabindex="@(index == _active ? 0 : -1)" @ref="_items[index]" @onclick="() => ChooseAsync(theme)"><span class="theme-swatch" data-theme="@theme.Id" aria-hidden="true"><span class="theme-swatch-board"></span></span>@theme.Name</button>
+                </li>
+            }
+        </ul>
+    }
+</div>

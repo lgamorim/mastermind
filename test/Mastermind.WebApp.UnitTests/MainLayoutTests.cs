@@ -11,16 +11,16 @@ public class MainLayoutTests : BunitContext
 {
     public MainLayoutTests()
     {
-        JSInterop.Setup<string?>("mastermindTheme.get").SetResult("light");
+        JSInterop.Setup<string?>("mastermindTheme.get").SetResult("classic");
     }
 
     [Fact]
-    public void Should_OfferTheThemeToggleInTheFooter_When_Rendered()
+    public void Should_OfferTheThemeMenuInTheFooter_When_Rendered()
     {
         var cut = Render<MainLayout>(parameters => parameters
             .Add(layout => layout.Body, (RenderFragment)(builder => builder.AddContent(0, "The page"))));
 
-        cut.FindAll("footer .theme-toggle").Should().ContainSingle();
+        cut.FindAll("footer .theme-picker-button").Should().ContainSingle();
     }
 
     [Fact]
