@@ -504,7 +504,7 @@
 }
 
 .submit-error {
-    color: #fca5a5;
+    color: var(--board-error-text);
     font-size: 0.8rem;
 }
 

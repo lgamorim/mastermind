@@ -7,7 +7,7 @@
 (() => {
     const key = "mastermind.theme.v1";
     // The ids the CSS and the theme menu know; keep the three in step.
-    const themes = ["classic", "game-night"];
+    const themes = ["classic", "game-night", "walnut"];
     // Before the menu, the footer switched between light and dark, and saved
     // those words; they are the themes now called Classic and Game night.
     const renamed = { light: "classic", dark: "game-night" };

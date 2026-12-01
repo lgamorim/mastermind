@@ -14,6 +14,7 @@ public partial class ThemePicker
     [
         new("classic", "Classic"),
         new("game-night", "Game night"),
+        new("walnut", "Walnut"),
     ];
 
     private readonly ElementReference[] _items = new ElementReference[Themes.Length];

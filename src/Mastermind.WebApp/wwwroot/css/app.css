@@ -63,12 +63,14 @@ button {
 }
 
 /* === Page colors ===
-   Everything around the board takes its colors from here, each as
-   light-dark(light, dark). The board, shield, pegs and the help dialog's slice of
-   the board are the physical game and keep their own colors in both themes.
+   Everything around the board takes its colors from here: Classic and Game
+   night as light-dark(light, dark), Walnut outright. The board, shield, pegs
+   and the help dialog's slice of the board are the physical game and keep
+   their own colors whatever the page wears, unless a theme brings its own
+   board, as Walnut does (see Board below).
 
-   The page wears the theme named by data-theme on <html>: classic or
-   game-night. theme.js decides which, from the player's choice or, until they
+   The page wears the theme named by data-theme on <html>: classic,
+   game-night or walnut. theme.js decides which, from the player's choice or, until they
    make one, the device's setting, before the first paint. color-scheme picks
    the half of each light-dark() that applies, and turns the browser's own
    parts, such as the scrollbars, to match. The colors are declared on every
@@ -82,7 +84,7 @@ button {
    Body text is a near-neutral grey so the cream, the only saturated warm color
    off the board, still marks headings and links.
 
-   Text pairs meet 4.5:1 contrast in both themes, the distribution bars 3:1. */
+   Text pairs meet 4.5:1 contrast in every theme, the distribution bars 3:1. */
 :root,
 [data-theme] {
     color-scheme: light;
@@ -117,6 +119,30 @@ button {
 
 [data-theme="game-night"] {
     color-scheme: dark;
+}
+
+/* Walnut is the 1970s family game set out in daylight: a walnut board on warm
+   paper, written in the wood's dark brown, with filled buttons in the board's
+   lighter grain. It is a light theme of its own, so it sets each color outright
+   rather than through light-dark(). Its board colors are under Board below. */
+[data-theme="walnut"] {
+    color-scheme: light;
+    --color-page: #f6efe2;
+    --color-text: #3b2a1a;
+    --color-panel-text: #3b2a1a;
+    --color-text-secondary: #5e4a36;
+    --color-text-muted: #74604b;
+    --color-surface: #fffaf0;
+    --color-surface-hover: #f1e6d2;
+    --color-border: #e3d5bb;
+    --color-divider: #e3d5bb;
+    --color-accent: #5b3a1e;
+    --color-accent-strong: #6b4423;
+    --color-accent-strong-hover: #82552f;
+    --color-on-accent: #fffaf0;
+    --color-bar: #a07a52;
+    --color-backdrop: rgba(40, 24, 10, 0.55);
+    --color-on-lit: #5b3a1e;
 }
 
 /* === Fonts ===
@@ -180,6 +206,20 @@ button {
     --shield-color: #f0e6c8;
     --shield-hole-color: #c8b99a;
     --peg-hole-color: #2e0808;
+    /* Text set straight on the board, the submit error, in a pale red that
+       keeps 4.5:1 on the board color. */
+    --board-error-text: #fca5a5;
+}
+
+/* Walnut's board is the wood itself, with a cream shield and holes bored dark
+   into the grain. It comes after the shared board colors so that it wins. The
+   lighter wood needs a paler red for the error to keep 4.5:1. */
+[data-theme="walnut"] {
+    --board-color: #7a4e2a;
+    --shield-color: #efe3c4;
+    --shield-hole-color: #c9b48c;
+    --peg-hole-color: #3a2312;
+    --board-error-text: #fecaca;
 }
 
 /* === Blazor template === */
