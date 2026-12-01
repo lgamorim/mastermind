@@ -53,7 +53,7 @@ Your game is saved in the browser after every guess, so reloading the page or co
 
 Below the board, **Statistics** tracks your games in the same browser: games played, win rate, your current and best winning streaks, and a chart of how many guesses each win took. Starting a new game while one with guesses is still in progress counts as a loss. Games played in debug mode are not counted. Use **Hide statistics** under the board to collapse the panel, and **Show statistics** to bring it back.
 
-The page opens in **Classic** (light) or **Game night** (dark) to match your device. To choose for yourself, click **Theme** at the foot of the page and pick a theme from the menu; each one shows a swatch of its colors, and the browser remembers your choice. Classic and Game night share the wine-red board; **Walnut** sets a wooden board on warm paper, like a 1970s family game played by daylight.
+The page opens in **Classic** (light) or **Game night** (dark) to match your device. To choose for yourself, click **Theme** at the foot of the page and pick a theme from the menu; each one shows a swatch of its colors, and the browser remembers your choice. Classic and Game night share the wine-red board; **Walnut** sets a wooden board on warm paper, like a 1970s family game played by daylight; **Black plastic** is the stark set, a black board and grey shield with no color but the pegs'.
 
 #### Daily puzzle (web app)
 

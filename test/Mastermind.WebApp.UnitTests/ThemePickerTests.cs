@@ -35,6 +35,7 @@ public class ThemePickerTests : BunitContext
     [InlineData("classic", "Theme: Classic")]
     [InlineData("game-night", "Theme: Game night")]
     [InlineData("walnut", "Theme: Walnut")]
+    [InlineData("black-plastic", "Theme: Black plastic")]
     public void Should_ShowTheThemeOnScreen_When_Rendered(string theme, string label)
     {
         var cut = RenderWith(theme);
@@ -81,7 +82,7 @@ public class ThemePickerTests : BunitContext
         cut.Find(".theme-picker-button").Click();
 
         cut.Find(".theme-picker-button").GetAttribute("aria-expanded").Should().Be("true");
-        ItemNames(cut).Should().Equal("Classic", "Game night", "Walnut");
+        ItemNames(cut).Should().Equal("Classic", "Game night", "Walnut", "Black plastic");
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public class ThemePickerTests : BunitContext
         cut.Find(".theme-picker-button").Click();
 
         cut.FindAll("[role=menuitemradio]").Select(item => item.GetAttribute("aria-checked"))
-            .Should().Equal("false", "true", "false");
+            .Should().Equal("false", "true", "false", "false");
     }
 
     [Fact]
@@ -104,7 +105,7 @@ public class ThemePickerTests : BunitContext
         cut.Find(".theme-picker-button").Click();
 
         cut.FindAll("[role=menuitemradio] .theme-swatch").Select(swatch => swatch.GetAttribute("data-theme"))
-            .Should().Equal("classic", "game-night", "walnut");
+            .Should().Equal("classic", "game-night", "walnut", "black-plastic");
     }
 
     [Fact]
@@ -115,7 +116,7 @@ public class ThemePickerTests : BunitContext
         cut.Find(".theme-picker-button").Click();
 
         var items = cut.FindAll("[role=menuitemradio]");
-        items.Select(item => item.GetAttribute("tabindex")).Should().Equal("0", "-1", "-1");
+        items.Select(item => item.GetAttribute("tabindex")).Should().Equal("0", "-1", "-1", "-1");
         ShouldHaveFocused(0, 1, ReferenceOf(items[0]));
     }
 
@@ -194,7 +195,7 @@ public class ThemePickerTests : BunitContext
 
         cut.Find("[role=menu]").KeyDown("ArrowDown");
 
-        cut.FindAll("[role=menuitemradio]").Select(item => item.GetAttribute("tabindex")).Should().Equal("-1", "0", "-1");
+        cut.FindAll("[role=menuitemradio]").Select(item => item.GetAttribute("tabindex")).Should().Equal("-1", "0", "-1", "-1");
         ShouldHaveFocused(1, 2, next);
     }
 
@@ -209,7 +210,7 @@ public class ThemePickerTests : BunitContext
 
         cut.Find("[role=menu]").KeyDown(key);
 
-        cut.FindAll("[role=menuitemradio]").Select(item => item.GetAttribute("tabindex")).Should().Equal("-1", "-1", "0");
+        cut.FindAll("[role=menuitemradio]").Select(item => item.GetAttribute("tabindex")).Should().Equal("-1", "-1", "-1", "0");
         ShouldHaveFocused(1, 2, last);
     }
 
@@ -218,14 +219,14 @@ public class ThemePickerTests : BunitContext
     [InlineData("Home")]
     public void Should_MoveTheFocusToTheFirstTheme_When_ANavigationKeyIsPressedOnTheLast(string key)
     {
-        var cut = RenderWith("walnut");
-        cut.WaitForAssertion(() => cut.Find(".theme-picker-button").TextContent.Trim().Should().Be("Theme: Walnut"));
+        var cut = RenderWith("black-plastic");
+        cut.WaitForAssertion(() => cut.Find(".theme-picker-button").TextContent.Trim().Should().Be("Theme: Black plastic"));
         cut.Find(".theme-picker-button").Click();
         var first = ReferenceOf(cut.FindAll("[role=menuitemradio]")[0]);
 
         cut.Find("[role=menu]").KeyDown(key);
 
-        cut.FindAll("[role=menuitemradio]").Select(item => item.GetAttribute("tabindex")).Should().Equal("0", "-1", "-1");
+        cut.FindAll("[role=menuitemradio]").Select(item => item.GetAttribute("tabindex")).Should().Equal("0", "-1", "-1", "-1");
         ShouldHaveFocused(1, 2, first);
     }
 
