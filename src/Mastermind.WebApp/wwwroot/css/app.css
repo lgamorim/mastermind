@@ -111,10 +111,14 @@ button {
        would vanish on the amber. */
     --color-lit: #fcd34d;
     --color-on-lit: #5a1117;
-    /* The ring that keeps a key peg of the page's own color visible off the
-       board, in the help's legend: the white one on a light page, the black
-       one on a dark page. */
-    --key-edge: light-dark(rgba(0, 0, 0, 0.35), rgba(240, 230, 200, 0.5));
+    /* A key peg off the board, in the help's legend and the statistics, sits
+       on the page rather than the wine. A fine dark rim keeps the white one
+       visible on a light page. On a dark page the black all but disappears,
+       and a bright ring around it reads as an empty hole, so in dark the black
+       catches a gloss up and to the left, as a black peg does under a lamp,
+       and keeps only a faint rim; light keeps the flat black. */
+    --key-edge: light-dark(rgba(0, 0, 0, 0.35), rgba(240, 230, 200, 0.14));
+    --key-black-off-board: radial-gradient(circle at 35% 30%, light-dark(var(--key-black), #6b625a), var(--key-black) 65%);
 }
 
 [data-theme="game-night"] {

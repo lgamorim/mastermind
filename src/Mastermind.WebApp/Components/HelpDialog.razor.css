@@ -199,12 +199,16 @@
     margin-top: 0.25rem;
 }
 
-/* Off the board, the key peg of the page's own color needs an edge to be seen at
-   all: the white one on a light page, the black one on a dark page. */
+/* The legend's key pegs sit on the page, off the board, so they take the rim and
+   the black that stay visible there (see app.css). */
 .help-keys .key-peg-dot {
     margin-right: 0.25rem;
     vertical-align: -1px;
     box-shadow: 0 0 0 1px var(--key-edge);
+}
+
+.help-keys .key-black {
+    background: var(--key-black-off-board);
 }
 
 /* === Game modes: a switch like the one above the board === */

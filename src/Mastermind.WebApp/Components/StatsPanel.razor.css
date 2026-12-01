@@ -101,12 +101,8 @@
 
 /* Four black key pegs, the feedback that cracks a code, set two by two as on
    the board, in its key peg black, between the headline numbers and the
-   chart. The gap is about as narrow, for their size, as the board's.
-
-   On a dark panel the black all but disappears, and a bright ring around it
-   reads as an empty hole. So in dark each peg catches a gloss up and to the
-   left, as a black peg does under a lamp, and keeps only a faint rim; light
-   keeps the flat black and its fine dark rim. */
+   chart. The gap is about as narrow, for their size, as the board's. Off the
+   board they wear the black that stays visible on a dark page (see app.css). */
 .stats-keys {
     display: grid;
     grid-template-columns: repeat(2, auto);
@@ -119,8 +115,8 @@
     width: 0.4375rem;
     height: 0.4375rem;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, light-dark(var(--key-black), #6b625a), var(--key-black) 65%);
-    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35), 0 0 0 1px light-dark(rgba(0, 0, 0, 0.35), rgba(240, 230, 200, 0.14));
+    background: var(--key-black-off-board);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--key-edge);
 }
 
 /* === Guess distribution === */
