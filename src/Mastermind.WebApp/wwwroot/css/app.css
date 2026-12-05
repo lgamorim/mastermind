@@ -64,13 +64,13 @@ button {
 
 /* === Page colors ===
    Everything around the board takes its colors from here: Classic and Game
-   night as light-dark(light, dark), Walnut and Black plastic outright. The
-   board, shield, pegs and the help dialog's slice of the board are the
-   physical game and keep their own colors whatever the page wears, unless a
-   theme brings its own board, as Walnut and Black plastic do (see Board below).
+   night as light-dark(light, dark), every later theme outright. The board,
+   shield, pegs and the help dialog's slice of the board are the physical game
+   and keep their own colors whatever the page wears, unless a theme brings its
+   own board, as every later theme does (see Board below).
 
-   The page wears the theme named by data-theme on <html>: classic,
-   game-night, walnut or black-plastic. theme.js decides which, from the player's choice or, until they
+   The page wears the theme named by data-theme on <html>, one of the ids in
+   theme.js. theme.js decides which, from the player's choice or, until they
    make one, the device's setting, before the first paint. color-scheme picks
    the half of each light-dark() that applies, and turns the browser's own
    parts, such as the scrollbars, to match. The colors are declared on every
@@ -174,6 +174,31 @@ button {
     --color-on-lit: #141517;
 }
 
+/* Travel is the bright plastic set made for the road: a purple board with a
+   white shield on a lavender page. Text is a deep violet grey, headings and
+   links the board's darker purple, and filled buttons the board itself. It is
+   a light theme of its own, so it sets each color outright; its board colors
+   are under Board. */
+[data-theme="travel"] {
+    color-scheme: light;
+    --color-page: #f5f1ff;
+    --color-text: #2a2238;
+    --color-panel-text: #2a2238;
+    --color-text-secondary: #4d4363;
+    --color-text-muted: #645a7a;
+    --color-surface: #fff;
+    --color-surface-hover: #ede6fb;
+    --color-border: #ddd3f2;
+    --color-divider: #e4dcf5;
+    --color-accent: #5b21b6;
+    --color-accent-strong: #6d28d9;
+    --color-accent-strong-hover: #5b21b6;
+    --color-on-accent: #fff;
+    --color-bar: #8b5cf6;
+    --color-backdrop: rgba(30, 12, 60, 0.55);
+    --color-on-lit: #4c1d95;
+}
+
 /* === Fonts ===
    Shipped with the game so its text looks the same on every device. Both are
    Latin-only cuts of free fonts, renamed as their licences ask; their origin
@@ -263,6 +288,17 @@ button {
     --shield-hole-color: #6c6f74;
     --peg-hole-color: #08080a;
     --black-peg-rim: rgba(222, 224, 228, 0.55);
+}
+
+/* Travel's board is bright purple plastic with a white shield and holes in a
+   deep violet. On the purple the wine board's error red falls short of 4.5:1,
+   so it takes Walnut's paler red. */
+[data-theme="travel"] {
+    --board-color: #6d28d9;
+    --shield-color: #fff;
+    --shield-hole-color: #ddd0fb;
+    --peg-hole-color: #2e1065;
+    --board-error-text: #fecaca;
 }
 
 /* === Blazor template === */
