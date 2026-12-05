@@ -54,7 +54,7 @@
 
                 <div class="board-row @(isActive ? "active" : "") @(isPlayed ? "played" : "") @(contradicts is not null ? "contradicted" : "")">
                     <span class="row-number" title="@(contradicts is null ? null : $"Couldn't have been the code: contradicts guess {contradicts}")">
-                        @(ri + 1)@if (contradicts is { } earlier)
+                        <span class="row-number-figure">@(ri + 1)</span><SegmentDigits Value="ri + 1" />@if (contradicts is { } earlier)
                         {
                             <span class="visually-hidden">@($" (contradicts guess {earlier})")</span>
                         }

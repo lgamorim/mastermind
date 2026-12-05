@@ -1,0 +1,45 @@
+@using System.Globalization
+@* A number drawn as a seven-segment display, every segment present and the
+   figure's lit, as on a real one. It only draws: the number itself is
+   written next to it for screen readers, so the drawing is hidden from them.
+   It shows only where a theme asks for it (see SegmentDigits.razor.css). *@
+<span class="segment-digits" aria-hidden="true">
+    @foreach (var figure in Value.ToString(CultureInfo.InvariantCulture))
+    {
+        var lit = LitSegments[figure - '0'];
+        <svg class="segment-digit" viewBox="0 0 10 18" focusable="false">
+            @foreach (var segment in Segments)
+            {
+                <rect data-segment="@segment.Name" class="@(lit.Contains(segment.Name) ? "lit" : "unlit")"
+                      x="@segment.X" y="@segment.Y" width="@segment.Width" height="@segment.Height" rx="0.7" />
+            }
+        </svg>
+    }
+</span>
+
+@code {
+    // The segments as a display names them: a along the top, then clockwise
+    // round the figure, with g across the middle. The sizes are written as text
+    // so the SVG reads them the same in every culture.
+    private static readonly Segment[] Segments =
+    [
+        new("a", "2", "0", "6", "1.6"),
+        new("b", "8.4", "1.6", "1.6", "6.6"),
+        new("c", "8.4", "9.8", "1.6", "6.6"),
+        new("d", "2", "16.4", "6", "1.6"),
+        new("e", "0", "9.8", "1.6", "6.6"),
+        new("f", "0", "1.6", "1.6", "6.6"),
+        new("g", "2", "8.2", "6", "1.6"),
+    ];
+
+    private static readonly string[] LitSegments =
+        ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"];
+
+    [Parameter, EditorRequired]
+    public int Value { get; set; }
+
+    protected override void OnParametersSet() =>
+        ArgumentOutOfRangeException.ThrowIfNegative(Value);
+
+    private sealed record Segment(string Name, string X, string Y, string Width, string Height);
+}

@@ -199,6 +199,33 @@ button {
     --color-on-lit: #4c1d95;
 }
 
+/* Electronic is the handheld version: a matte grey case around a black
+   bezel, with a red display. Text is light grey, headings and links near-
+   white, and filled buttons the red of the display's buttons. Its black key
+   pegs are red lights, here and off the board, and its row numbers are
+   seven-segment digits (see Board below). A dark theme of its own, so it sets
+   each color outright. */
+[data-theme="electronic"] {
+    color-scheme: dark;
+    --color-page: #34373c;
+    --color-text: #e4e4e7;
+    --color-panel-text: #e4e4e7;
+    --color-text-secondary: #c4c6cb;
+    --color-text-muted: #a9acb2;
+    --color-surface: #2a2c30;
+    --color-surface-hover: #3a3d42;
+    --color-border: #4a4e55;
+    --color-divider: #44474d;
+    --color-accent: #f4f4f5;
+    --color-accent-strong: #c62828;
+    --color-accent-strong-hover: #b21f1f;
+    --color-on-accent: #fff;
+    --color-bar: #ff5a4f;
+    --color-backdrop: rgba(0, 0, 0, 0.65);
+    --color-on-lit: #1f2023;
+    --key-black-off-board: radial-gradient(circle at 40% 35%, #ff8a80, #e5261b 60%);
+}
+
 /* === Fonts ===
    Shipped with the game so its text looks the same on every device. Both are
    Latin-only cuts of free fonts, renamed as their licences ask; their origin
@@ -266,6 +293,10 @@ button {
     /* A ring around the black pegs on the board, code and key alike, for a
        board too dark to show them without one. Other boards need none. */
     --black-peg-rim: transparent;
+    /* The row numbers, quiet on the board, and the glow of a black key peg,
+       which only a board that lights its key pegs gives one. */
+    --row-number-color: rgba(255, 255, 255, 0.35);
+    --key-black-glow: transparent;
 }
 
 /* Walnut's board is the wood itself, with a cream shield and holes bored dark
@@ -299,6 +330,24 @@ button {
     --shield-hole-color: #ddd0fb;
     --peg-hole-color: #2e1065;
     --board-error-text: #fecaca;
+}
+
+/* Electronic's board is the bezel: black, with the code behind a smoked red
+   window and holes as black as the bezel's own shadows, so black pegs wear
+   Black plastic's pale rim. The row numbers are lit in the display's red,
+   the black key pegs glow red, and the empty key holes are a faint grey,
+   since the shared dark dot vanishes on black. The key peg colors are
+   declared on :root under Peg colors, so they are overridden here, after it. */
+[data-theme="electronic"] {
+    --key-black: #ef2a1f;
+    --board-color: #16171a;
+    --shield-color: #3b1010;
+    --shield-hole-color: #1a0505;
+    --peg-hole-color: #000;
+    --black-peg-rim: rgba(222, 224, 228, 0.5);
+    --row-number-color: #ff3b30;
+    --key-black-glow: rgba(255, 59, 48, 0.85);
+    --key-empty: rgba(255, 255, 255, 0.12);
 }
 
 /* === Blazor template === */

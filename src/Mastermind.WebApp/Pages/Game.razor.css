@@ -357,9 +357,20 @@
     text-align: right;
     font-size: 0.7rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.35);
+    color: var(--row-number-color);
     flex-shrink: 0;
     user-select: none;
+}
+
+/* Electronic draws each row number as seven-segment digits instead; the
+   figure stays in the page, out of sight, for screen readers. */
+[data-theme="electronic"] .row-number-figure {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 /* A guess the coach says could not have been the code: its number turns
@@ -449,7 +460,7 @@
 
 .key-black {
     background: var(--key-black);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--black-peg-rim);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--black-peg-rim), 0 0 5px var(--key-black-glow);
 }
 
 .key-white {

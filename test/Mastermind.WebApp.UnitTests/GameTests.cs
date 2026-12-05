@@ -65,6 +65,20 @@ public class GameTests : BunitContext
     }
 
     [Fact]
+    public void Should_DrawEachRowNumberAsSegmentDigitsBesideItsFigure_When_ThePageRenders()
+    {
+        var cut = Render<Game>();
+
+        var numbers = cut.FindAll(".row-number");
+        var firstFigure = numbers[0].QuerySelector(".row-number-figure")?.TextContent;
+        var lastFigure = numbers[9].QuerySelector(".row-number-figure")?.TextContent;
+        firstFigure.Should().Be("1");
+        lastFigure.Should().Be("10");
+        numbers[0].QuerySelectorAll(".segment-digits .segment-digit").Should().HaveCount(1);
+        numbers[9].QuerySelectorAll(".segment-digits .segment-digit").Should().HaveCount(2);
+    }
+
+    [Fact]
     public void Should_ReadTheTitleAsMastermind_When_AScreenReaderReachesIt()
     {
         var cut = Render<Game>();

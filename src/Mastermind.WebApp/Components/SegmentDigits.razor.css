@@ -1,0 +1,27 @@
+/* Only Electronic shows the digits; every other theme writes the figure. The
+   lit segments take the text color and glow; the unlit ones stay faintly in
+   view, as on a real display. */
+.segment-digits {
+    display: none;
+    gap: 1px;
+    justify-content: flex-end;
+}
+
+[data-theme="electronic"] .segment-digits {
+    display: inline-flex;
+    filter: drop-shadow(0 0 1.5px currentColor);
+}
+
+.segment-digit {
+    width: 0.4375rem;
+    height: 0.75rem;
+}
+
+.lit {
+    fill: currentColor;
+}
+
+.unlit {
+    fill: currentColor;
+    opacity: 0.12;
+}
