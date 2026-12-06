@@ -19,6 +19,9 @@ dotnet test test/Mastermind.WebApp.UnitTests
 # Run a single test by name
 dotnet test test/Mastermind.Core.UnitTests --filter "FullyQualifiedName~MethodName"
 
+# Verify formatting (CI fails on any change dotnet format would make)
+dotnet format Mastermind.slnx --verify-no-changes
+
 # Run the console app
 dotnet run --project src/Mastermind.ConsoleApp
 dotnet run --project src/Mastermind.ConsoleApp -- DEBUG
@@ -27,6 +30,18 @@ dotnet run --project src/Mastermind.ConsoleApp -- DEBUG
 dotnet run --project src/Mastermind.WebApp
 # Then open http://localhost:5012 (or the port printed by dotnet)
 ```
+
+`global.json` pins the .NET SDK, so these commands run the same SDK here as in
+CI; install that version (or a later patch in its feature band) to build.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the format, build and test gates on every push
+to `master` and to `feature/` branches, and publishes the web app on both; only
+`master` deploys it to GitHub Pages. Because the solo workflow merges without
+a PR, a finished `feature/` branch is pushed (on the maintainer's approval, as
+every push is) and its CI run must be green before the maintainer approves the
+squash-merge.
 
 ## Conventions
 @.claude/rules/core/coding-standards.md
