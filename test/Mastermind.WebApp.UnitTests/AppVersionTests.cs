@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Reflection.Emit;
 using FluentAssertions;
 using Mastermind.WebApp.Services;
 using Xunit;
@@ -17,9 +18,22 @@ public class AppVersionTests
         AppVersion.Current.Should().Be(stamped);
     }
 
+    // The shape <Version> must keep, so a mistyped bump fails here: major.minor.patch, with
+    // -pre between releases, and no +<commit> suffix appended by the build.
     [Fact]
-    public void Should_LeaveOutTheSourceRevision_When_Read()
+    public void Should_BeAReleaseOrPreReleaseVersion_When_Read()
     {
-        AppVersion.Current.Should().NotContain("+");
+        AppVersion.Current.Should().MatchRegex(@"^\d+\.\d+\.\d+(-pre)?$");
+    }
+
+    [Fact]
+    public void Should_SayUnknown_When_TheAssemblyHasNoInformationalVersion()
+    {
+        // A dynamic assembly carries no attributes the SDK would have stamped.
+        var unstamped = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("Unstamped"), AssemblyBuilderAccess.Run);
+
+        var version = AppVersion.Of(unstamped);
+
+        version.Should().Be("unknown");
     }
 }

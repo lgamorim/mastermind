@@ -213,7 +213,6 @@ project.lock.json
 
 # Output folder used by Webpack or other FE stuff
 **/node_modules/*
-**/wwwroot/*
 
 # SpecFlow specific
 *.feature.cs
@@ -227,7 +226,3 @@ project.lock.json
 # Test and tooling artifacts
 .playwright-mcp/
 .claude/launch.json
-
-# Mastermind.WebApp wwwroot assets are hand-authored/vendored static files, not build output
-!src/Mastermind.WebApp/wwwroot/
-!src/Mastermind.WebApp/wwwroot/**

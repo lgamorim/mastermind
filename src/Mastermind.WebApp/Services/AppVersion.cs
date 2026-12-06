@@ -6,7 +6,10 @@ namespace Mastermind.WebApp.Services;
 // written there, -pre suffix included. A trimmed WebAssembly publish keeps this attribute.
 public static class AppVersion
 {
-    // The SDK stamps every assembly with this attribute, so it is never null here.
-    public static string Current { get; } =
-        typeof(AppVersion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+    public static string Current { get; } = Of(typeof(AppVersion).Assembly);
+
+    // The SDK stamps every assembly it builds, but Current is read while the layout renders,
+    // so an assembly without the stamp says so in the footer instead of breaking every page.
+    public static string Of(Assembly assembly) =>
+        assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 }

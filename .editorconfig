@@ -45,17 +45,23 @@ csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
 csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
 
 # Remove unnecessary using directives. IDE0005-on-build requires
-# GenerateDocumentationFile, which the test project omits (test-project
+# GenerateDocumentationFile, which the test projects omit (test-project
 # exemption); it is scoped back to `suggestion` for tests below.
 dotnet_diagnostic.IDE0005.severity = warning
 
-# `this.` is not used.
+# `this.` is not used. The build cannot report this one (IDE0003 runs only in
+# the IDE and in `dotnet format`), so the `dotnet format --verify-no-changes`
+# gate, which CI runs, is what enforces it.
 dotnet_style_qualification_for_field = false:warning
 dotnet_style_qualification_for_property = false:warning
 dotnet_style_qualification_for_method = false:warning
 dotnet_style_qualification_for_event = false:warning
 
 # --- Naming rules (coding-standards.md) ---
+
+# The build reports the rules below only through IDE1006, their diagnostic, and
+# only when it has a severity of its own.
+dotnet_diagnostic.IDE1006.severity = warning
 
 # Symbol groups.
 dotnet_naming_symbols.interfaces.applicable_kinds = interface
@@ -71,7 +77,7 @@ dotnet_naming_symbols.constants.applicable_kinds = field, local
 dotnet_naming_symbols.constants.required_modifiers = const
 
 # `private static readonly` fields are constant-like values; they follow the
-# PascalCase constant convention rather than the camelCase private-field one.
+# PascalCase constant convention rather than the _camelCase private-field one.
 dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
 dotnet_naming_symbols.static_readonly_fields.applicable_accessibilities = private, private_protected
 dotnet_naming_symbols.static_readonly_fields.required_modifiers = static, readonly

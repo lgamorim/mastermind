@@ -1,0 +1,32 @@
+<Project>
+
+  <!-- MSBuild reads only the nearest Directory.Build.props, so this one pulls in
+       the solution's shared properties first. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!--
+    What every test project shares: an xunit v3 executable run by
+    Microsoft.Testing.Platform, which `dotnet test` drives too.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <!-- dotnet test sets VSTest-only properties that MTP ignores; silence the
+         advisory so it does not trip TreatWarningsAsErrors. -->
+    <NoWarn>$(NoWarn);MTP0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentAssertions" Version="8.10.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
+    <!-- The testing platform's own coverage, switched on by its coverage
+         option; coverlet's collector works only under VSTest. 18.0.x is the
+         last line built for the 1.x platform that xunit.v3's default runner
+         uses. -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.0.6" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+  </ItemGroup>
+
+</Project>

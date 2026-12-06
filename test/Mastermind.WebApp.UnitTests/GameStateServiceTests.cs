@@ -218,7 +218,7 @@ public class GameStateServiceTests
     }
 
     [Fact]
-    public void Should_ExposeAllSixCodePegColors_As_AvailableColors()
+    public void Should_OfferAllSixCodePegColors_When_AvailableColorsAreRead()
     {
         var gameStateService = CreateGameStateService();
 

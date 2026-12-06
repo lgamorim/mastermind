@@ -50,6 +50,7 @@ public class DecodingBoardTests
     {
         var decodingBoard = CreateBoard();
 
+        // null! deliberately breaks the non-nullable contract: rejecting null is what this test checks.
         var action = new Action(() => decodingBoard.PlayCodeMaker(null!));
 
         action.Should().ThrowExactly<ArgumentNullException>();
@@ -124,7 +125,7 @@ public class DecodingBoardTests
 
     [Theory]
     [MemberData(nameof(ScoringCases))]
-    public void Should_ScoreKeyPegs_AccordingToSecretAndGuess(
+    public void Should_ScoreKeyPegsAgainstTheSecret_When_ACodeIsPlayed(
         CodePeg[] secret, CodePeg[] guess, int expectedBlack, int expectedWhite)
     {
         var decodingBoard = CreatePlayedBoard(secret);
@@ -178,6 +179,7 @@ public class DecodingBoardTests
     {
         var decodingBoard = CreatePlayedBoard();
 
+        // null! deliberately breaks the non-nullable contract: rejecting null is what this test checks.
         var action = new Action(() => decodingBoard.PlayCodeBreaker(null!));
 
         action.Should().ThrowExactly<ArgumentNullException>();
@@ -212,7 +214,7 @@ public class DecodingBoardTests
     }
 
     [Fact]
-    public void Should_ReportSolved_When_BlackPegsEqualShieldCount_RegardlessOfWhitePegs()
+    public void Should_ReportSolved_When_BlackPegsEqualShieldCountWhateverTheWhitePegs()
     {
         // The solved check is a pure query on black pegs; it does not re-validate
         // the response (a response from PlayCodeBreaker is valid by construction,
@@ -273,9 +275,18 @@ public class DecodingBoardTests
         var secondShield = new Shield([Blue, Blue, Blue, Blue]);
 
         decodingBoard.PlayCodeMaker(firstShield);
+
         decodingBoard.PlayCodeMaker(secondShield);
 
         decodingBoard.Shield.Should().BeSameAs(secondShield);
+    }
+
+    [Fact]
+    public void Should_ScoreAgainstTheSecondShield_When_CodeMakerPlaysTwice()
+    {
+        var decodingBoard = CreateBoard();
+        decodingBoard.PlayCodeMaker(new Shield([Red, Red, Red, Red]));
+        decodingBoard.PlayCodeMaker(new Shield([Blue, Blue, Blue, Blue]));
 
         var result = decodingBoard.PlayCodeBreaker([Blue, Blue, Blue, Blue]);
 

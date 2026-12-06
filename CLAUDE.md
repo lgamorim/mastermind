@@ -16,8 +16,14 @@ dotnet test test/Mastermind.Core.UnitTests
 dotnet test test/Mastermind.ConsoleApp.UnitTests
 dotnet test test/Mastermind.WebApp.UnitTests
 
-# Run a single test by name
-dotnet test test/Mastermind.Core.UnitTests --filter "FullyQualifiedName~MethodName"
+# Run a single test by name. Arguments after -- go to the test runner
+# (Microsoft.Testing.Platform); dotnet test's own --filter would be ignored
+# and the whole project would run.
+dotnet test test/Mastermind.Core.UnitTests -- --filter-method "*MethodName"
+
+# Collect code coverage: a Cobertura report per test project, under its
+# bin/<configuration>/net10.0/TestResults
+dotnet test Mastermind.slnx -- --coverage --coverage-output-format cobertura
 
 # Verify formatting (CI fails on any change dotnet format would make)
 dotnet format Mastermind.slnx --verify-no-changes
@@ -68,25 +74,65 @@ touched a file in the set:
 ./tools/sync.ps1 -Target <path-to>\mastermind -Check
 ```
 
-Flags passed with `-Check` must describe the stamped set, or it reports both
-sets and stops. A re-sync still takes the flags, which it re-stamps:
+Reading the set from the stamp needs a claude-rules checkout at the stamped
+commit or later; an older one does not know the stamp's composition lines, so
+pass it the full flags of the re-sync below together with `-Check`. Listing
+the commits needs `git` and the stamped commit in that checkout; without it,
+`-Check` still audits the files and says to fetch. Flags passed with `-Check`
+must describe the stamped set, or it reports both sets and stops, and `-Add`
+or `-Workflow` without `-Profile` is refused. A re-sync still takes the flags,
+which it re-stamps:
 
 ```powershell
 ./tools/sync.ps1 -Target <path-to>\mastermind -Profile application-solo -Add frontend-blazor,workflow-agent-review-solo
 ```
 
+`Mastermind.WebApp` is a standalone Blazor WebAssembly app, not the Blazor Web
+App `overlays/frontend-blazor.md` is written for: there is no server, every
+component runs in the browser, and nothing is prerendered. So these parts of
+the overlay have nothing to act on here: choosing a render mode (there is no
+`@rendermode`), the server/HTTP-client split, Interactive Server circuits and
+their DI lifetimes (Scoped is effectively a singleton, as the overlay says for
+WebAssembly), prerendering and `PersistentComponentState`, static-SSR forms
+(`[SupplyParameterFromForm]`, antiforgery), and server-side enforcement (the
+whole game runs in the player's browser). The rest applies as written.
+
+The browser JavaScript is a test boundary, as that overlay allows: the theme
+(`theme.js`), saved games and stats (`storage.js`), the help dialog
+(`dialog.js`), Firefox's drag payload (`drag-compat.js`) and the clipboard
+call behind the Daily share button. bUnit tests cover each JS interop call
+from the C# side (`drag-compat.js` has none: the page loads it directly); the
+scripts themselves are checked by hand in the running app, in Firefox too for
+the drag, and get no browser tests.
+
+`<Version>` in `Directory.Build.props` follows a `-pre` cycle. The first change
+after a release bumps it to the next minor with `-pre` (`1.4.0-pre`), which the
+web game's footer shows as written. A release is a commit of its own that only
+drops `-pre` ("Bump the version to `1.4.0`"), tagged `v1.4.0`.
+`AppVersionTests` holds the shape: `major.minor.patch`, optionally `-pre`.
+
 This repo runs the two-role implement/review flow from
 `overlays/workflow-agent-review-solo.md`. When a `feature/` branch is complete,
 the implementer ends by invoking the `code-reviewer` subagent
-(`.claude/agents/code-reviewer.md`), passing only the handoff summary (intent,
-tests added, deliberate deviations), and relays its findings report verbatim;
-the maintainer adjudicates the findings and authorizes the squash-merge.
+(`.claude/agents/code-reviewer.md`) with the branch, its base (`master`) and
+the tip commit it is to review, and with the handoff summary (intent, tests
+added, deliberate deviations) as the only text the implementer wrote; it relays
+the findings report verbatim, and the maintainer adjudicates the findings and
+authorizes the squash-merge.
+
+Follow-up reviews are the maintainer's to start. After a fix round, one runs
+only if the maintainer asks for it, and the maintainer may waive it instead.
+Its reviewed commit (the one the full review's report names) and its list of
+accepted findings come from the maintainer's adjudication: the implementer
+passes them on unchanged, with the fix round's handoff summary, and never
+chooses them.
 
 That agent file is a filled-in copy of the claude-rules repo's
 `.claude/rules/templates/reviewer-subagent.md` -- placeholders resolved to
 `opus` at `high` effort, the template's copy-instructions comment dropped.
 Change the reviewer's instructions there, not here. `sync.ps1` copies only the
-profile's modules, never templates, so `-Check` audits nothing about this file
+set's modules -- the profile's and the `-Add` overlays -- never templates, so
+`-Check` audits nothing about this file
 and its silence is not evidence the copy is current; diff it against the
 template by hand, ignoring those two deliberate differences.
 

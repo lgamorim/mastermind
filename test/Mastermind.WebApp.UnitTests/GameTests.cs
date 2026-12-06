@@ -7,7 +7,6 @@ using Bunit;
 using Bunit.TestDoubles;
 using FluentAssertions;
 using Mastermind.Core;
-using Mastermind.WebApp.Pages;
 using Mastermind.WebApp.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -534,7 +533,22 @@ public class GameTests : BunitContext
         // Submit ends the guess, so the next row starts with a clean slate: no
         // armed color silently turning "tap a hole" into "place last row's color".
         cut.FindAll(".palette-peg")[0].GetAttribute("aria-pressed").Should().Be("false");
+    }
+
+    [Fact]
+    public void Should_LeaveTheHoleEmpty_When_AHoleIsTappedRightAfterASubmit()
+    {
+        var cut = Render<Game>();
+        cut.Find(".btn-new-game").Click();
+        cut.FindAll(".palette-peg")[0].Click();
+        for (var slot = 0; slot < SecretCode.Length; slot++)
+        {
+            cut.FindAll(".drop-zone")[slot].Click();
+        }
+        cut.Find(".btn-submit").Click();
+
         cut.FindAll(".drop-zone")[0].Click();
+
         cut.FindAll(".drop-zone")[0].ClassList.Should().NotContain("peg--red");
     }
 
@@ -558,7 +572,7 @@ public class GameTests : BunitContext
     }
 
     [Fact]
-    public void Should_OrderKeyPegs_BlackThenWhiteThenEmpty_When_AGuessIsScored()
+    public void Should_OrderKeyPegsBlackThenWhiteThenEmpty_When_AGuessIsScored()
     {
         // Secret is Red, Blue, Yellow, Green. Guessing Red, Red, Blue, Blue puts Red in the right
         // place once and Blue in the wrong place once — one black peg, one white, two empty.
@@ -1637,7 +1651,20 @@ public class GameTests : BunitContext
         cut.Find(".mode-evil").GetAttribute("aria-pressed").Should().Be("true");
         cut.FindAll(".board-row.played").Should().BeEmpty();
         PlayedTile(cut).Should().Be("0");
+    }
+
+    [Fact]
+    public void Should_KeepTheFreePlayGame_When_NewGameWasClickedInEvil()
+    {
+        var cut = Render<Game>();
+        cut.Find(".btn-new-game").Click();
+        PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
+        cut.Find(".mode-evil").Click();
+        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Red, CodePeg.Red]);
+        cut.Find(".btn-new-game").Click();
+
         cut.Find(".mode-free").Click();
+
         cut.FindAll(".board-row.played").Should().ContainSingle();
     }
 

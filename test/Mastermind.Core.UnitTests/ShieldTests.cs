@@ -72,6 +72,7 @@ public class ShieldTests
     [Fact]
     public void Should_ThrowArgumentNullException_When_ColorsIsNull()
     {
+        // null! deliberately breaks the non-nullable contract: rejecting null is what this test checks.
         var action = new Action(() => new Shield(null!));
 
         action.Should().Throw<ArgumentNullException>();
