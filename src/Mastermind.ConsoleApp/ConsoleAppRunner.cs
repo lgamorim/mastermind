@@ -244,7 +244,7 @@ public sealed class ConsoleAppRunner(
             var isValid = true;
             foreach (var color in colors)
             {
-                if (!Enum.TryParse<CodePeg>(color, ignoreCase: true, out var peg))
+                if (!TryParseColor(color, out var peg))
                 {
                     WriteLine($"[!] The color {color} played is not a valid Code Peg color.");
                     WriteLine($"    Valid colors: {string.Join(", ", GetCodePegColors())}.");
@@ -257,6 +257,23 @@ public sealed class ConsoleAppRunner(
 
             if (isValid) return new BreakerTurn(BreakerAction.Played, codePlayed.ToArray());
         }
+    }
+
+    // Color names only, in any case. Enum.TryParse would also take numbers ("7", "-1") and
+    // comma-separated lists ("Green,White"), which name no single color.
+    private static bool TryParseColor(string text, out CodePeg peg)
+    {
+        foreach (var color in Enum.GetValues<CodePeg>())
+        {
+            if (string.Equals(color.ToString(), text, StringComparison.OrdinalIgnoreCase))
+            {
+                peg = color;
+                return true;
+            }
+        }
+
+        peg = default;
+        return false;
     }
 
     private bool TryRunCommand(string command, IReadOnlyList<GuessRecord> history, out bool quit)

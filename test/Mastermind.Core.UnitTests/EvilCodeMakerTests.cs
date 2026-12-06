@@ -105,6 +105,27 @@ public class EvilCodeMakerTests
         answer.Should().ThrowExactly<ArgumentNullException>();
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void Should_ThrowArgumentException_When_TheGuessHasTheWrongLength(int length)
+    {
+        var answer = new Action(() => new EvilCodeMaker().Answer(new CodePeg[length]));
+
+        answer.Should().ThrowExactly<ArgumentException>().WithParameterName("guess");
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentException_When_TheGuessHasAnUndefinedColor(int value)
+    {
+        var answer = new Action(() => new EvilCodeMaker().Answer([Red, Red, Red, (CodePeg)value]));
+
+        answer.Should().ThrowExactly<ArgumentException>().WithParameterName("guess");
+    }
+
     [Fact]
     public void Should_LetTheCodeBreakerWin_When_PlayedThroughAGame()
     {

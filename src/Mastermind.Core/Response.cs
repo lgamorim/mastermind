@@ -33,13 +33,17 @@ public readonly record struct Response
     /// peg per remaining right color in the wrong position; each secret peg earns at most one.
     /// </returns>
     /// <exception cref="ArgumentNullException">Either code is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">The codes differ in length.</exception>
+    /// <exception cref="ArgumentException">
+    /// The codes differ in length, or either holds a value that is not a <see cref="CodePeg"/> color.
+    /// </exception>
     public static Response Score(IReadOnlyList<CodePeg> secretCode, IReadOnlyList<CodePeg> guess)
     {
         ArgumentNullException.ThrowIfNull(secretCode);
         ArgumentNullException.ThrowIfNull(guess);
         if (guess.Count != secretCode.Count)
             throw new ArgumentException($"Code must have exactly {secretCode.Count} pegs.", nameof(guess));
+        CodeColors.ThrowIfUndefined(secretCode, nameof(secretCode));
+        CodeColors.ThrowIfUndefined(guess, nameof(guess));
 
         var colorCount = Enum.GetValues<CodePeg>().Length;
         var secretCounts = new int[colorCount];

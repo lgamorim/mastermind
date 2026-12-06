@@ -2,6 +2,7 @@
 using System.Linq;
 using FluentAssertions;
 using Mastermind.Core;
+using Bunit.TestDoubles;
 using Mastermind.WebApp.Services;
 using NSubstitute;
 using Xunit;
@@ -16,7 +17,7 @@ public class GameStateServiceTests
     public void Should_RequestSecretOfShieldSize_When_StartNewGameCalled()
     {
         var secretCodeGenerator = CreateSecretCodeGenerator(SecretCode);
-        var gameStateService = new GameStateService(secretCodeGenerator);
+        var gameStateService = CreateGameStateService(secretCodeGenerator);
 
         gameStateService.StartNewGame();
 
@@ -81,7 +82,7 @@ public class GameStateServiceTests
     public void Should_RevealSecretCodeImmediately_When_DebugModeEnabledBeforeNewGame()
     {
         var gameStateService = CreateGameStateService();
-        gameStateService.IsDebugMode = true;
+        gameStateService.RequestDebugMode(true);
 
         gameStateService.StartNewGame();
 
@@ -104,8 +105,46 @@ public class GameStateServiceTests
         var gameStateService = CreateGameStateService();
         gameStateService.StartNewGame();
 
-        gameStateService.IsDebugMode = true;
+        gameStateService.RequestDebugMode(true);
 
+        gameStateService.RevealedSecretCode.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public void Should_IgnoreTheDebugRequest_When_NotRunningInDevelopment(string environment)
+    {
+        var gameStateService = CreateGameStateService(environment);
+        gameStateService.RequestDebugMode(true);
+
+        gameStateService.StartNewGame();
+
+        gameStateService.IsDebugMode.Should().BeFalse();
+        gameStateService.RevealedSecretCode.Should().BeNull();
+    }
+
+    [Fact]
+    public void Should_CountTheGame_When_ADebugRequestIsIgnoredOutsideDevelopment()
+    {
+        var gameStateService = CreateGameStateService("Production");
+        gameStateService.RequestDebugMode(true);
+        gameStateService.StartNewGame();
+
+        gameStateService.TrySubmitGuess(SecretCode, out _, out _);
+
+        gameStateService.Stats.GamesPlayed.Should().Be(1);
+    }
+
+    [Fact]
+    public void Should_LeaveDebugModeOff_When_ItIsNotRequested()
+    {
+        var gameStateService = CreateGameStateService();
+
+        gameStateService.RequestDebugMode(false);
+        gameStateService.StartNewGame();
+
+        gameStateService.IsDebugMode.Should().BeFalse();
         gameStateService.RevealedSecretCode.Should().BeNull();
     }
 
@@ -201,7 +240,7 @@ public class GameStateServiceTests
     public void Should_RevealTheOriginalSecret_When_TheGeneratorReusesItsArray()
     {
         var generated = new[] { CodePeg.Red, CodePeg.Blue, CodePeg.Yellow, CodePeg.Green };
-        var gameStateService = new GameStateService(CreateSecretCodeGenerator(generated));
+        var gameStateService = CreateGameStateService(CreateSecretCodeGenerator(generated));
         gameStateService.StartNewGame();
 
         // A generator that reuses its buffer between calls must not be able to
@@ -225,7 +264,7 @@ public class GameStateServiceTests
     public void Should_CaptureTheSecretGuessesAndDebugReveal_When_ASavedGameIsCreated()
     {
         var gameStateService = CreateGameStateService();
-        gameStateService.IsDebugMode = true;
+        gameStateService.RequestDebugMode(true);
         gameStateService.StartNewGame();
         gameStateService.TrySubmitGuess([CodePeg.Red, CodePeg.Red, CodePeg.Red, CodePeg.Red], out _, out _);
         gameStateService.TrySubmitGuess([CodePeg.White, CodePeg.Blue, CodePeg.White, CodePeg.White], out _, out _);
@@ -283,11 +322,26 @@ public class GameStateServiceTests
         gameStateService.RevealedSecretCode.Should().Equal(SecretCode);
     }
 
+    // Storage is the player's to edit, so a save that says "reveal" is no way round the
+    // Development-only rule; the game still stays out of the stats, as its save says.
+    [Fact]
+    public void Should_HideTheSecretButNotCountTheGame_When_ASavedDebugGameIsRestoredOutsideDevelopment()
+    {
+        var gameStateService = CreateGameStateService("Production");
+        gameStateService.TryRestore(new SavedGame(SecretCode, [], RevealSecretFromStart: true));
+
+        var revealedBeforeTheEnd = gameStateService.RevealedSecretCode;
+        gameStateService.TrySubmitGuess(SecretCode, out _, out _);
+
+        revealedBeforeTheEnd.Should().BeNull();
+        gameStateService.Stats.GamesPlayed.Should().Be(0);
+    }
+
     [Fact]
     public void Should_NotAskForANewSecret_When_ASavedGameIsRestored()
     {
         var secretCodeGenerator = CreateSecretCodeGenerator(SecretCode);
-        var gameStateService = new GameStateService(secretCodeGenerator);
+        var gameStateService = CreateGameStateService(secretCodeGenerator);
 
         gameStateService.TryRestore(new SavedGame([CodePeg.Black, CodePeg.Black, CodePeg.Black, CodePeg.Black], [], RevealSecretFromStart: false));
 
@@ -422,7 +476,7 @@ public class GameStateServiceTests
     public void Should_NotRecordDebugGames_When_TheyAreWonOrAbandoned()
     {
         var gameStateService = CreateGameStateService();
-        gameStateService.IsDebugMode = true;
+        gameStateService.RequestDebugMode(true);
         gameStateService.StartNewGame();
         gameStateService.TrySubmitGuess(SecretCode, out _, out _);
         gameStateService.StartNewGame();
@@ -567,7 +621,7 @@ public class GameStateServiceTests
     public void Should_RevealTheSecretCode_When_TheFirstGameOpensInDebugMode()
     {
         var gameStateService = CreateGameStateService();
-        gameStateService.IsDebugMode = true;
+        gameStateService.RequestDebugMode(true);
 
         gameStateService.OpenFirstGame();
 
@@ -662,7 +716,7 @@ public class GameStateServiceTests
     public void Should_PlayTheDatesCode_When_TheDailyPuzzleStarts()
     {
         var secretCodeGenerator = CreateSecretCodeGenerator(SecretCode);
-        var gameStateService = new GameStateService(secretCodeGenerator);
+        var gameStateService = CreateGameStateService(secretCodeGenerator);
 
         gameStateService.StartDaily(Today);
         gameStateService.TrySubmitGuess(DailyPuzzle.SecretCodeFor(Today), out _, out _);
@@ -852,6 +906,56 @@ public class GameStateServiceTests
         gameStateService.CoachNotes.Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_SaveWhetherTheDailyPuzzleShowsItsCode_When_ItIsSaved(bool debug)
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.RequestDebugMode(debug);
+        gameStateService.StartDaily(Today);
+
+        var savedDaily = gameStateService.CreateSavedDailyGame();
+
+        savedDaily.Should().BeEquivalentTo(new { Date = Today, RevealSecretFromStart = debug });
+    }
+
+    // Debug mode is read once per game, so a reload keeps the daily puzzle as it was begun,
+    // whatever the URL says now.
+    [Fact]
+    public void Should_KeepShowingTheDailyCode_When_ADebugDailyIsRestoredWithoutDebugMode()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.TryRestoreDaily(new SavedDailyGame(Today, [], RevealSecretFromStart: true), Today);
+
+        gameStateService.StartDaily(Today);
+
+        gameStateService.RevealedSecretCode.Should().Equal(DailyPuzzle.SecretCodeFor(Today));
+    }
+
+    [Fact]
+    public void Should_KeepHidingTheDailyCode_When_ItsSaveWasPlayedWithoutDebugMode()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.RequestDebugMode(true);
+        gameStateService.TryRestoreDaily(new SavedDailyGame(Today, []), Today);
+
+        gameStateService.StartDaily(Today);
+
+        gameStateService.RevealedSecretCode.Should().BeNull();
+    }
+
+    [Fact]
+    public void Should_HideTheDailyCode_When_ADebugDailyIsRestoredOutsideDevelopment()
+    {
+        var gameStateService = CreateGameStateService("Production");
+        gameStateService.TryRestoreDaily(new SavedDailyGame(Today, [], RevealSecretFromStart: true), Today);
+
+        gameStateService.StartDaily(Today);
+
+        gameStateService.RevealedSecretCode.Should().BeNull();
+    }
+
     public static TheoryData<string, SavedDailyGame> UnusableDailySaves => new()
     {
         { "yesterday's puzzle", new SavedDailyGame(Today.AddDays(-1), []) },
@@ -894,7 +998,7 @@ public class GameStateServiceTests
     public void Should_PlayTheEvilCodeMaker_When_EvilModeIsOpened()
     {
         var secretCodeGenerator = CreateSecretCodeGenerator(SecretCode);
-        var gameStateService = new GameStateService(secretCodeGenerator);
+        var gameStateService = CreateGameStateService(secretCodeGenerator);
 
         gameStateService.StartEvil();
         gameStateService.TrySubmitGuess([CodePeg.Red, CodePeg.Red, CodePeg.Blue, CodePeg.Blue], out var response, out _);
@@ -955,7 +1059,7 @@ public class GameStateServiceTests
     public void Should_RevealNothing_When_AnEvilGameIsInProgressEvenInDebugMode()
     {
         var gameStateService = CreateGameStateService();
-        gameStateService.IsDebugMode = true;
+        gameStateService.RequestDebugMode(true);
 
         gameStateService.StartEvil();
 
@@ -1070,10 +1174,83 @@ public class GameStateServiceTests
         gameStateService.HasEvilGame.Should().BeFalse(scenario);
     }
 
-    private static GameStateService CreateGameStateService()
+    [Fact]
+    public void Should_GiveTheWinsGuessCount_When_ACountedGameIsWon()
     {
-        return new GameStateService(CreateSecretCodeGenerator(SecretCode));
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartNewGame();
+        gameStateService.TrySubmitGuess(NoGuess, out _, out _);
+
+        gameStateService.TrySubmitGuess(SecretCode, out _, out _);
+
+        gameStateService.CountedWinGuessCount.Should().Be(2);
     }
+
+    [Fact]
+    public void Should_GiveNoCountedWin_When_TheGameIsInProgressOrLost()
+    {
+        var inProgress = CreateGameStateService();
+        inProgress.StartNewGame();
+        inProgress.TrySubmitGuess(NoGuess, out _, out _);
+        var lost = CreateGameStateService();
+        lost.StartNewGame();
+        for (var row = 0; row < lost.BoardConfig.TotalRows; row++)
+        {
+            lost.TrySubmitGuess(NoGuess, out _, out _);
+        }
+
+        inProgress.CountedWinGuessCount.Should().BeNull();
+        lost.CountedWinGuessCount.Should().BeNull();
+    }
+
+    // The chart shows free-play games played with the code hidden; a win it never counted
+    // has no bar of its own to point at.
+    [Fact]
+    public void Should_GiveNoCountedWin_When_ADebugGameIsWon()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.RequestDebugMode(true);
+        gameStateService.StartNewGame();
+
+        gameStateService.TrySubmitGuess(SecretCode, out _, out _);
+
+        gameStateService.HasWon.Should().BeTrue();
+        gameStateService.CountedWinGuessCount.Should().BeNull();
+    }
+
+    [Fact]
+    public void Should_GiveNoCountedWin_When_TheDailyPuzzleIsWon()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartDaily(Today);
+
+        gameStateService.TrySubmitGuess(DailyPuzzle.SecretCodeFor(Today), out _, out _);
+
+        gameStateService.HasWon.Should().BeTrue();
+        gameStateService.CountedWinGuessCount.Should().BeNull();
+    }
+
+    [Fact]
+    public void Should_GiveNoCountedWin_When_TheEvilCodeMakerIsBeaten()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartEvil();
+
+        foreach (var guess in FirstFitEvilWin)
+        {
+            gameStateService.TrySubmitGuess(guess, out _, out _);
+        }
+
+        gameStateService.HasWon.Should().BeTrue();
+        gameStateService.CountedWinGuessCount.Should().BeNull();
+    }
+
+    // Development unless a test says otherwise, so debug mode is honored as in a local run.
+    private static GameStateService CreateGameStateService(string environment = "Development") =>
+        CreateGameStateService(CreateSecretCodeGenerator(SecretCode), environment);
+
+    private static GameStateService CreateGameStateService(ISecretCodeGenerator secretCodeGenerator, string environment = "Development") =>
+        new(secretCodeGenerator, new BunitWebAssemblyHostEnvironment { Environment = environment });
 
     private static ISecretCodeGenerator CreateSecretCodeGenerator(CodePeg[] secretCode)
     {

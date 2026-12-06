@@ -83,13 +83,15 @@ Tick **Coach** above the board for feedback on your deduction. A line under the 
 
 #### Debug mode (web app)
 
-To play with the secret code visible behind the shield, add `?debug=true` to the URL:
+To play with the secret code visible behind the shield, add `?debug=true` to the URL (`1`, `yes` and `on` work too):
 
 ```
 http://localhost:5012/?debug=true
 ```
 
-Debug mode only works when you run the app locally with `dotnet run`; the [online version](https://lgamorim.github.io/mastermind/) ignores it.
+Debug mode applies to games started after the page loads with it. A game you were already playing, including one restored from a previous visit, keeps the code hidden or shown as it was when it began. To see the code, click **New Game** for a fresh free-play game. The Evil Code Maker never shows a code up front, because it has none.
+
+Debug mode only works in a development build, which `dotnet run` gives you. The [online version](https://lgamorim.github.io/mastermind/) is built with `dotnet publish`, which makes it a production build, and it ignores debug mode.
 
 ### Console app
 

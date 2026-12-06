@@ -57,7 +57,27 @@ public class GameTests
         // null! stands in for a misbehaving generator that breaks its non-nullable contract.
         var action = new Action(() => new Game(new FixedSecretCodeGenerator(null!)));
 
-        action.Should().ThrowExactly<ArgumentNullException>();
+        action.Should().ThrowExactly<ArgumentNullException>().WithMessage("*returned no secret code*");
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentException_When_GeneratorReturnsAnUndefinedColor(int value)
+    {
+        var action = new Action(() => new Game(new FixedSecretCodeGenerator([Red, Blue, (CodePeg)value, Green])));
+
+        action.Should().ThrowExactly<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentException_When_TheSecretCodeHasAnUndefinedColor(int value)
+    {
+        var action = new Action(() => new Game([Red, Blue, (CodePeg)value, Green]));
+
+        action.Should().ThrowExactly<ArgumentException>();
     }
 
     [Theory]
@@ -238,6 +258,20 @@ public class GameTests
         game.Status.Should().Be(GameStatus.InProgress);
     }
 
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentExceptionWithoutRecording_When_TheGuessHasAnUndefinedColor(int value)
+    {
+        var game = CreateGame();
+
+        var action = new Action(() => game.Guess([Red, (CodePeg)value, Yellow, Green]));
+
+        action.Should().ThrowExactly<ArgumentException>().WithParameterName("code");
+        game.History.Should().BeEmpty();
+        game.Status.Should().Be(GameStatus.InProgress);
+    }
+
     [Fact]
     public void Should_ThrowArgumentNullException_When_TheGuessIsNull()
     {
@@ -349,6 +383,34 @@ public class GameTests
 
         action.Should().ThrowExactly<ArgumentException>();
         codeMaker.Guesses.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_NotAskTheCodeMaker_When_TheGuessHasAnUndefinedColor()
+    {
+        var codeMaker = new ScriptedCodeMaker(new Response(0, 0));
+        var game = new Game(codeMaker);
+
+        var action = new Action(() => game.Guess([Red, Red, Red, (CodePeg)6]));
+
+        action.Should().ThrowExactly<ArgumentException>();
+        codeMaker.Guesses.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(5, 0)]
+    [InlineData(3, 2)]
+    [InlineData(0, 5)]
+    [InlineData(1, int.MaxValue)] // Adding the two counts would wrap to a negative total.
+    public void Should_ThrowInvalidOperationExceptionWithoutRecording_When_TheCodeMakerAnswersMoreKeyPegsThanHoles(int black, int white)
+    {
+        var game = new Game(new ScriptedCodeMaker(new Response(black, white)));
+
+        var action = new Action(() => game.Guess([Red, Red, Red, Red]));
+
+        action.Should().ThrowExactly<InvalidOperationException>();
+        game.History.Should().BeEmpty();
+        game.Status.Should().Be(GameStatus.InProgress);
     }
 
     [Fact]

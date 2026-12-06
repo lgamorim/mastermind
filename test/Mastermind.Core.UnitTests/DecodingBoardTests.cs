@@ -161,6 +161,18 @@ public class DecodingBoardTests
             .WithMessage("*Code must have exactly 4 pegs.*");
     }
 
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentException_When_CodeBreakerCodeHasAnUndefinedColor(int value)
+    {
+        var decodingBoard = CreatePlayedBoard();
+
+        var action = new Action(() => decodingBoard.PlayCodeBreaker([Black, Blue, (CodePeg)value, White]));
+
+        action.Should().ThrowExactly<ArgumentException>();
+    }
+
     [Fact]
     public void Should_ThrowArgumentNullException_When_CodeBreakerCodeIsNull()
     {

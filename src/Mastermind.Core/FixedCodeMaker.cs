@@ -11,7 +11,10 @@ public sealed class FixedCodeMaker : ICodeMaker
     /// <summary>Creates a code maker with the given secret code.</summary>
     /// <param name="secretCode">The secret code; it must have one peg per shield hole.</param>
     /// <exception cref="ArgumentNullException"><paramref name="secretCode"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="secretCode"/> does not have one peg per shield hole.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="secretCode"/> does not have one peg per shield hole, or holds a value that is
+    /// not a <see cref="CodePeg"/> color.
+    /// </exception>
     public FixedCodeMaker(CodePeg[] secretCode)
     {
         ArgumentNullException.ThrowIfNull(secretCode);
@@ -27,7 +30,10 @@ public sealed class FixedCodeMaker : ICodeMaker
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="guess"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="guess"/> does not have one peg per shield hole.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="guess"/> does not have one peg per shield hole, or holds a value that is not a
+    /// <see cref="CodePeg"/> color.
+    /// </exception>
     public Response Answer(IReadOnlyList<CodePeg> guess)
     {
         ArgumentNullException.ThrowIfNull(guess);

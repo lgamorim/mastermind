@@ -67,4 +67,22 @@ public class ResponseTests
 
         action.Should().ThrowExactly<ArgumentException>();
     }
+
+    public static TheoryData<CodePeg[], CodePeg[], string> CodesWithAnUndefinedColor => new()
+    {
+        // secret, guess, the parameter blamed
+        { [Red, Red, Red, (CodePeg)6], [Red, Red, Red, Red], "secretCode" },
+        { [Red, Red, Red, Red], [(CodePeg)(-1), Red, Red, Red], "guess" },
+        // The same undefined value in the same hole would otherwise score a black key peg.
+        { [(CodePeg)7, Red, Red, Red], [(CodePeg)7, Red, Red, Red], "secretCode" },
+    };
+
+    [Theory]
+    [MemberData(nameof(CodesWithAnUndefinedColor))]
+    public void Should_ThrowArgumentException_When_ACodeHasAnUndefinedColor(CodePeg[] secret, CodePeg[] guess, string parameterName)
+    {
+        var action = new Action(() => Response.Score(secret, guess));
+
+        action.Should().ThrowExactly<ArgumentException>().WithParameterName(parameterName);
+    }
 }

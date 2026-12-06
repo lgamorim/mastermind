@@ -122,6 +122,27 @@ public class ConsoleAppRunnerTests
         output.ToString().Should().Contain("[~] Code Breaker wins!");
     }
 
+    // Enum.TryParse reads numbers and comma-separated names as enum values, defined or not;
+    // only color names may be played.
+    [Theory]
+    [InlineData("7")]
+    [InlineData("-1")]
+    [InlineData("1")]
+    [InlineData("Green,White")]
+    [InlineData("red,BLUE")]
+    public void Should_PromptAgain_When_AColorIsANumberOrAList(string color)
+    {
+        var input = string.Join(Environment.NewLine, $"Red Blue Yellow {color}", "Red Blue Yellow Green");
+        var output = new StringWriter();
+        var runner = CreateRunner(input: input, output: output);
+
+        var exitCode = runner.Run([]);
+
+        exitCode.Should().Be(0);
+        output.ToString().Should().Contain($"[!] The color {color} played is not a valid Code Peg color.");
+        output.ToString().Should().Contain("[~] Code Breaker wins!");
+    }
+
     [Fact]
     public void Should_ReprintGuessHistoryBoard_When_PlayingFurtherGuesses()
     {

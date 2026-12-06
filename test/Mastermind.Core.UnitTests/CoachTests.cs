@@ -56,6 +56,60 @@ public class CoachTests
     }
 
     [Fact]
+    public void Should_NameTheMalformedGuess_When_ALaterGuessHasTheWrongLength()
+    {
+        IReadOnlyList<GuessRecord> history =
+        [
+            new GuessRecord(1, [Red, Red, Blue, Blue], new Response(0, 0)),
+            new GuessRecord(2, [Green, Green, Green], new Response(0, 0)),
+        ];
+
+        var review = new Action(() => Coach.Review(history));
+
+        review.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("history")
+            .WithMessage("Attempt 2 *");
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentException_When_AGuessInTheHistoryHasAnUndefinedColor(int value)
+    {
+        IReadOnlyList<GuessRecord> history = [new GuessRecord(1, [Red, Red, Red, (CodePeg)value], new Response(0, 0))];
+
+        var review = new Action(() => Coach.Review(history));
+
+        review.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("history")
+            .WithMessage("Attempt 1 *");
+    }
+
+    [Fact]
+    public void Should_ThrowArgumentException_When_TheHistoryHoldsANullRecord()
+    {
+        // null! stands in for a caller that breaks the non-nullable contract.
+        IReadOnlyList<GuessRecord> history = [null!];
+
+        var review = new Action(() => Coach.Review(history));
+
+        review.Should().ThrowExactly<ArgumentException>().WithParameterName("history");
+    }
+
+    [Fact]
+    public void Should_ThrowArgumentException_When_ARecordHoldsANullGuess()
+    {
+        // null! stands in for a caller that breaks the non-nullable contract.
+        IReadOnlyList<GuessRecord> history = [new GuessRecord(1, null!, new Response(0, 0))];
+
+        var review = new Action(() => Coach.Review(history));
+
+        review.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("history")
+            .WithMessage("Attempt 1 *");
+    }
+
+    [Fact]
     public void Should_LeaveOnlyCodesWithoutThoseColors_When_AGuessScoresNothing()
     {
         // Neither Red nor Blue is anywhere: 4 colors left in each of 4 positions.

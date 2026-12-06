@@ -1,12 +1,21 @@
 ﻿using Mastermind.Core;
 
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+
 namespace Mastermind.WebApp.Services;
 
 // The player keeps three games: free play, the day's puzzle and Evil Mastermind. Mode says
 // which one is on screen, and every board-facing member below reads that one, so switching
 // never abandons the others. Only free-play games count toward the stats.
-public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator)
+public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator, IWebAssemblyHostEnvironment hostEnvironment)
 {
+    // Debug mode shows the secret code, so only a Development build honors it. The environment
+    // is fixed when the app is built: `dotnet run` and `dotnet build` (Debug or Release) bake in
+    // Development, while `dotnet publish`, which deploys the online version, leaves it out and
+    // the app falls back to Production. This hides the code from casual players, not from
+    // anyone reading the app's memory or storage: the code lives in the browser either way.
+    private readonly bool _isDebugAllowed = hostEnvironment.IsDevelopment();
+
     private Round? _freePlay;
     private Round? _daily;
     private Round? _evil;
@@ -30,12 +39,23 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator)
 
     public bool HasWon => Current is { Game.Status: GameStatus.CodeBreakerWon };
 
-    public bool IsDebugMode { get; set; }
+    // How many guesses the win on screen took, for the stats chart to point at; null unless
+    // the game is a win the stats counted (not a daily, Evil or debug game).
+    public int? CountedWinGuessCount =>
+        Current is { CountsTowardStats: true, Game.Status: GameStatus.CodeBreakerWon } round
+            ? round.Game.History.Count
+            : null;
+
+    public bool IsDebugMode { get; private set; }
 
     // Debug mode is read once per game: toggling it mid-game must not reveal
-    // (or hide) the code of a game already being played.
+    // (or hide) the code of a game already being played. A restored game keeps the flag it
+    // was saved with, but storage is the player's to edit, so outside Development the flag
+    // only keeps the game out of the stats and never shows the code.
     public IReadOnlyList<CodePeg>? RevealedSecretCode =>
-        Current is { } round && (round.RevealSecretFromStart || IsGameOver) ? round.Game.SecretCode : null;
+        Current is { } round && ((round.RevealSecretFromStart && _isDebugAllowed) || IsGameOver)
+            ? round.Game.SecretCode
+            : null;
 
     public IReadOnlyList<CodePeg> AvailableColors { get; } = Array.AsReadOnly(Enum.GetValues<CodePeg>());
 
@@ -54,6 +74,10 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator)
         GameMode.Evil => _evil,
         _ => _freePlay,
     };
+
+    // Switches debug mode for the games started from now on; outside Development the request
+    // is ignored.
+    public void RequestDebugMode(bool requested) => IsDebugMode = requested && _isDebugAllowed;
 
     // Starts a new free-play game and shows it, from any mode.
     public void StartNewGame()
@@ -155,7 +179,7 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator)
             : new SavedGame([.. _freePlay.Game.SecretCode], GuessesOf(_freePlay), _freePlay.RevealSecretFromStart);
 
     public SavedDailyGame? CreateSavedDailyGame() =>
-        _daily is { Date: { } date } ? new SavedDailyGame(date, GuessesOf(_daily)) : null;
+        _daily is { Date: { } date } ? new SavedDailyGame(date, GuessesOf(_daily), _daily.RevealSecretFromStart) : null;
 
     public SavedEvilGame? CreateSavedEvilGame() =>
         _evil is null ? null : new SavedEvilGame(GuessesOf(_evil));
@@ -184,7 +208,7 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator)
         if (!AreRealCodes(savedDailyGame.Guesses)) return false;
         if (Replay(() => new Game(DailyPuzzle.SecretCodeFor(today)), savedDailyGame.Guesses) is not { } game) return false;
 
-        _daily = new Round(GameMode.Daily, game, IsDebugMode, today);
+        _daily = new Round(GameMode.Daily, game, savedDailyGame.RevealSecretFromStart, today);
         return true;
     }
 

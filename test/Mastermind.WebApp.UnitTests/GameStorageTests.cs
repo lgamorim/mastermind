@@ -157,11 +157,23 @@ public class GameStorageTests : BunitContext
     {
         JSInterop.SetupVoid("localStorage.setItem", _ => true).SetVoidResult();
 
-        await CreateStorage().SaveDailyGameAsync(new SavedDailyGame(new DateOnly(2026, 11, 3), [[CodePeg.Red, CodePeg.Red, CodePeg.Blue, CodePeg.Blue]]));
+        await CreateStorage().SaveDailyGameAsync(new SavedDailyGame(new DateOnly(2026, 11, 3), [[CodePeg.Red, CodePeg.Red, CodePeg.Blue, CodePeg.Blue]], RevealSecretFromStart: true));
 
         var save = JSInterop.VerifyInvoke("localStorage.setItem");
         save.Arguments[0].Should().Be(DailyKey);
-        save.Arguments[1].Should().Be("""{"date":"2026-11-03","guesses":[["Red","Red","Blue","Blue"]]}""");
+        save.Arguments[1].Should().Be("""{"date":"2026-11-03","guesses":[["Red","Red","Blue","Blue"]],"revealSecretFromStart":true}""");
+    }
+
+    // A daily save written before the flag existed loads as a game played without debug mode.
+    [Fact]
+    public async Task Should_LoadADailySaveWithoutTheDebugFlagAsHidden_When_ItPredatesTheFlag()
+    {
+        JSInterop.Setup<string?>("localStorage.getItem", DailyKey)
+            .SetResult("""{"date":"2026-11-03","guesses":[]}""");
+
+        var saved = await CreateStorage().LoadDailyGameAsync();
+
+        saved.Should().BeEquivalentTo(new { Date = new DateOnly(2026, 11, 3), RevealSecretFromStart = false });
     }
 
     [Fact]

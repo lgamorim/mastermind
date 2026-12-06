@@ -3,7 +3,6 @@ using Mastermind.WebApp.Components;
 using Mastermind.WebApp.Services;
 
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
 
 namespace Mastermind.WebApp.Pages;
@@ -25,18 +24,16 @@ public partial class Game
     private string? _shareStatus;
     private string? _shareFallbackText;
 
+    // Read as text, not bool: a typed-in ?debug=1 or ?debug=yes would otherwise fail to bind
+    // and take the page down.
     [SupplyParameterFromQuery(Name = "debug")]
     [Parameter]
-    public bool Debug { get; set; }
+    public string? Debug { get; set; }
 
     // default!: the framework assigns every [Inject] property before any member of the component
     // runs, so this is never observed null.
     [Inject]
     private GameStateService GameState { get; set; } = default!;
-
-    // default!: assigned by the framework before use, as GameState above.
-    [Inject]
-    private IWebAssemblyHostEnvironment HostEnvironment { get; set; } = default!;
 
     // default!: assigned by the framework before use, as GameState above.
     [Inject]
@@ -77,19 +74,20 @@ public partial class Game
 
     private bool IsShowingAnEarlierDaily => IsDaily && GameState.DailyDate != Today;
 
-    // ?debug=true shows the secret code, so only a local development run honors
-    // it; the published site runs as Production and ignores it. This hides the
-    // code from casual players, not from anyone reading the app's memory: the
-    // code lives in the browser either way.
+    // ?debug=true (or 1, yes, on) asks to show the secret code; GameStateService honors it
+    // only in a Development build, so the online version ignores it.
     //
     // The first game opens here, after debug mode is known, so the board is ready
     // from the first render. It is not saved: a saved game may still be loading,
     // and replaces it if the player has not guessed in it yet.
     protected override void OnParametersSet()
     {
-        GameState.IsDebugMode = Debug && HostEnvironment.IsDevelopment();
+        GameState.RequestDebugMode(IsSwitchedOn(Debug));
         GameState.OpenFirstGame();
     }
+
+    private static bool IsSwitchedOn(string? value) =>
+        value?.ToLowerInvariant() is "true" or "1" or "yes" or "on";
 
     private static string ToPegClass(CodePeg color) => $"peg--{color.ToString().ToLowerInvariant()}";
 

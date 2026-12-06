@@ -18,7 +18,10 @@ public sealed class Game
     /// <exception cref="ArgumentNullException">
     /// <paramref name="secretCodeGenerator"/> is <see langword="null"/>, or it returned <see langword="null"/>.
     /// </exception>
-    /// <exception cref="ArgumentException">The generated code does not have one peg per shield hole.</exception>
+    /// <exception cref="ArgumentException">
+    /// The generated code does not have one peg per shield hole, or holds a value that is not a
+    /// <see cref="CodePeg"/> color.
+    /// </exception>
     public Game(ISecretCodeGenerator secretCodeGenerator)
         : this(GenerateSecretCode(secretCodeGenerator))
     {
@@ -27,7 +30,10 @@ public sealed class Game
     /// <summary>Starts a game with a known secret code, such as one being restored.</summary>
     /// <param name="secretCode">The secret code; it must have one peg per shield hole.</param>
     /// <exception cref="ArgumentNullException"><paramref name="secretCode"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="secretCode"/> does not have one peg per shield hole.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="secretCode"/> does not have one peg per shield hole, or holds a value that is
+    /// not a <see cref="CodePeg"/> color.
+    /// </exception>
     public Game(CodePeg[] secretCode)
         : this(new FixedCodeMaker(secretCode))
     {
@@ -63,9 +69,15 @@ public sealed class Game
     /// <summary>Plays the code breaker's next guess and scores it.</summary>
     /// <param name="code">The guess; it must have one peg per shield hole.</param>
     /// <returns>The black and white key pegs the guess earned.</returns>
-    /// <exception cref="InvalidOperationException">The game is already over.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The game is already over, or the code maker answered with more key pegs than the code has
+    /// pegs; nothing is recorded then.
+    /// </exception>
     /// <exception cref="ArgumentNullException"><paramref name="code"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="code"/> has the wrong number of pegs.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="code"/> has the wrong number of pegs, or holds a value that is not a
+    /// <see cref="CodePeg"/> color.
+    /// </exception>
     public Response Guess(CodePeg[] code)
     {
         if (Status is not GameStatus.InProgress)
@@ -73,11 +85,20 @@ public sealed class Game
         ArgumentNullException.ThrowIfNull(code);
         if (code.Length != BoardConfig.ShieldSize)
             throw new ArgumentException($"Code must have exactly {BoardConfig.ShieldSize} pegs.", nameof(code));
+        CodeColors.ThrowIfUndefined(code, nameof(code));
 
         // The code maker sees a copy, so neither it nor the caller can change the
         // recorded guess afterwards.
         var guess = ReadOnlySnapshot(code);
         var response = _codeMaker.Answer(guess);
+
+        // Each peg of the code earns at most one key peg. Compared without adding the two
+        // counts, so huge counts cannot overflow past the check.
+        var shieldSize = BoardConfig.ShieldSize;
+        if (response.BlackKeyPegs > shieldSize || response.WhiteKeyPegs > shieldSize - response.BlackKeyPegs)
+            throw new InvalidOperationException(
+                $"The code maker answered {response.BlackKeyPegs} black and {response.WhiteKeyPegs} white key pegs; a {shieldSize}-peg code earns at most {shieldSize}.");
+
         _history.Add(new GuessRecord(_history.Count + 1, guess, response));
 
         if (response.BlackKeyPegs == BoardConfig.ShieldSize)
@@ -96,9 +117,8 @@ public sealed class Game
     {
         ArgumentNullException.ThrowIfNull(secretCodeGenerator);
 
-        var secretCode = secretCodeGenerator.Generate(BoardConfig.Standard.ShieldSize);
-        ArgumentNullException.ThrowIfNull(secretCode, nameof(secretCodeGenerator));
-        return secretCode;
+        return secretCodeGenerator.Generate(BoardConfig.Standard.ShieldSize)
+            ?? throw new ArgumentNullException(nameof(secretCodeGenerator), "The secret code generator returned no secret code.");
     }
 
     // Defensive copy exposed as a read-only view, so callers can neither mutate

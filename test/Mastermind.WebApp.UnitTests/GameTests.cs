@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Bunit;
+using Bunit.TestDoubles;
 using FluentAssertions;
 using Mastermind.Core;
 using Mastermind.WebApp.Pages;
@@ -27,9 +28,9 @@ public class GameTests : BunitContext
 
     private static readonly CodePeg[] SecretCode = [CodePeg.Red, CodePeg.Blue, CodePeg.Yellow, CodePeg.Green];
 
-    // Production by default, as the published site runs: a static host sends no
-    // Blazor-Environment header, so WebAssembly falls back to Production.
-    private readonly FakeHostEnvironment _hostEnvironment = new() { Environment = "Production" };
+    // Production by default, as the published site runs: `dotnet publish` leaves the
+    // environment out of the build, so WebAssembly falls back to Production.
+    private readonly BunitWebAssemblyHostEnvironment _hostEnvironment = new() { Environment = "Production" };
 
     private readonly FixedTimeProvider _clock = new()
     {
@@ -536,6 +537,57 @@ public class GameTests : BunitContext
         shield.Should().Equal("peg--red", "peg--blue", "peg--yellow", "peg--green");
     }
 
+    // ?debug is typed by hand, so the usual ways of saying "on" all work.
+    [Theory]
+    [InlineData("1")]
+    [InlineData("yes")]
+    [InlineData("on")]
+    [InlineData("TRUE")]
+    [InlineData("On")]
+    public void Should_RevealTheFirstGamesSecretCode_When_DebugIsSwitchedOnInDevelopment(string value)
+    {
+        _hostEnvironment.Environment = "Development";
+        RequestDebugMode(value);
+
+        var cut = Render<Game>();
+
+        var shield = cut.FindAll(".shield-hole")
+            .Select(hole => hole.ClassList.Single(name => name != "shield-hole"));
+        shield.Should().Equal("peg--red", "peg--blue", "peg--yellow", "peg--green");
+    }
+
+    // Any other value leaves debug mode off rather than failing to bind and taking the page down.
+    [Theory]
+    [InlineData("false")]
+    [InlineData("0")]
+    [InlineData("no")]
+    [InlineData("off")]
+    [InlineData("banana")]
+    [InlineData("")]
+    public void Should_RenderWithTheSecretCodeHidden_When_DebugHasAnyOtherValue(string value)
+    {
+        _hostEnvironment.Environment = "Development";
+        RequestDebugMode(value);
+
+        var cut = Render<Game>();
+
+        cut.FindAll(".shield-hole").Should().HaveCount(4);
+        cut.FindAll(".shield-hole").Should().OnlyContain(hole => hole.ClassList.Count() == 1);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("banana")]
+    public void Should_RenderWithTheSecretCodeHidden_When_DebugHasAnyValueInProduction(string value)
+    {
+        RequestDebugMode(value);
+
+        var cut = Render<Game>();
+
+        cut.FindAll(".shield-hole").Should().HaveCount(4);
+        cut.FindAll(".shield-hole").Should().OnlyContain(hole => hole.ClassList.Count() == 1);
+    }
+
     [Fact]
     public void Should_HideTheFirstGamesSecretCode_When_DebugIsRequestedInProduction()
     {
@@ -692,6 +744,22 @@ public class GameTests : BunitContext
 
         PlayedTile(cut).Should().Be("1");
         cut.Find(".distribution-row.highlighted").TextContent.Should().Contain("1 guess");
+    }
+
+    [Fact]
+    public void Should_NotHighlightTheChart_When_AnUncountedDebugGameIsWon()
+    {
+        _hostEnvironment.Environment = "Development";
+        var cut = Render<Game>();
+        cut.Find(".btn-new-game").Click();
+        PlayGuess(cut, SecretCode);
+        RequestDebugMode();
+        cut.Find(".btn-new-game").Click();
+
+        PlayGuess(cut, SecretCode);
+
+        PlayedTile(cut).Should().Be("1");
+        cut.FindAll(".distribution-row.highlighted").Should().BeEmpty();
     }
 
     [Fact]
@@ -1024,7 +1092,7 @@ public class GameTests : BunitContext
 
         var saves = JSInterop.Invocations["localStorage.setItem"];
         saves.Should().ContainSingle(call => (string?)call.Arguments[0] == DailyKey)
-            .Which.Arguments[1].Should().Be("""{"date":"2026-11-03","guesses":[["White","White","White","White"]]}""");
+            .Which.Arguments[1].Should().Be("""{"date":"2026-11-03","guesses":[["White","White","White","White"]],"revealSecretFromStart":false}""");
         saves.Should().NotContain(call => (string?)call.Arguments[0] == SavedGameKey);
     }
 
@@ -1284,10 +1352,10 @@ public class GameTests : BunitContext
 
     // Debug arrives as a query parameter, so it is set by navigating rather than by passing
     // the parameter directly.
-    private void RequestDebugMode()
+    private void RequestDebugMode(string value = "true")
     {
         var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo(navigation.GetUriWithQueryParameter("debug", true));
+        navigation.NavigateTo(navigation.GetUriWithQueryParameter("debug", value));
     }
 
     // A clock the tests set: the instant and the player's time zone, which together decide
@@ -1303,10 +1371,4 @@ public class GameTests : BunitContext
         public override TimeZoneInfo LocalTimeZone => Zone;
     }
 
-    private sealed class FakeHostEnvironment : IWebAssemblyHostEnvironment
-    {
-        public required string Environment { get; set; }
-
-        public string BaseAddress => "http://localhost/";
-    }
 }

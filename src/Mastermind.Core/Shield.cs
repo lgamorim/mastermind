@@ -12,12 +12,15 @@ public class Shield : IReadOnlyList<CodePeg>
     /// <summary>Creates a shield from a copy of the supplied colors.</summary>
     /// <param name="colors">The secret code; must contain at least one peg.</param>
     /// <exception cref="ArgumentNullException"><paramref name="colors"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="colors"/> is empty.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="colors"/> is empty, or holds a value that is not a <see cref="CodePeg"/> color.
+    /// </exception>
     public Shield(CodePeg[] colors)
     {
         ArgumentNullException.ThrowIfNull(colors);
         if (colors.Length == 0)
             throw new ArgumentException("Shield must contain at least one peg.", nameof(colors));
+        CodeColors.ThrowIfUndefined(colors, nameof(colors));
         _colors = (CodePeg[])colors.Clone();
     }
 

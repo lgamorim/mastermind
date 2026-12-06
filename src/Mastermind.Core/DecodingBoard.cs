@@ -49,7 +49,10 @@ public class DecodingBoard
     /// <returns>The black and white key pegs earned by the guess.</returns>
     /// <exception cref="InvalidOperationException">The code maker has not played yet.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="code"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="code"/> has the wrong number of pegs.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="code"/> has the wrong number of pegs, or holds a value that is not a
+    /// <see cref="CodePeg"/> color.
+    /// </exception>
     public Response PlayCodeBreaker(CodePeg[] code)
     {
         if (Shield is null)

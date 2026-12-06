@@ -47,6 +47,16 @@ public class FixedCodeMakerTests
         create.Should().ThrowExactly<ArgumentException>();
     }
 
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentException_When_TheSecretHasAnUndefinedColor(int value)
+    {
+        var create = new Action(() => _ = new FixedCodeMaker([Red, Blue, (CodePeg)value, Green]));
+
+        create.Should().ThrowExactly<ArgumentException>();
+    }
+
     [Fact]
     public void Should_ThrowArgumentNullExceptionForTheGuess_When_TheGuessIsNull()
     {
@@ -66,6 +76,18 @@ public class FixedCodeMakerTests
         var codeMaker = new FixedCodeMaker(Secret);
 
         var answer = new Action(() => codeMaker.Answer(new CodePeg[length]));
+
+        answer.Should().ThrowExactly<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentException_When_TheGuessHasAnUndefinedColor(int value)
+    {
+        var codeMaker = new FixedCodeMaker(Secret);
+
+        var answer = new Action(() => codeMaker.Answer([(CodePeg)value, Red, Red, Red]));
 
         answer.Should().ThrowExactly<ArgumentException>();
     }

@@ -166,6 +166,6 @@
     @* Free-play statistics only: hidden, not removed, in the other modes so the panel keeps
        its collapsed or expanded state for when the player switches back. *@
     <div class="stats-area" hidden="@(!IsFreePlay)">
-        <StatsPanel Stats="GameState.Stats" HighlightedGuessCount="@(GameState.HasWon ? GameState.History.Count : null)" />
+        <StatsPanel Stats="GameState.Stats" HighlightedGuessCount="GameState.CountedWinGuessCount" />
     </div>
 </div>

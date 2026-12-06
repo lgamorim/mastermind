@@ -28,6 +28,10 @@ public sealed class EvilCodeMaker : ICodeMaker
     /// <param name="guess">The guess, one peg per shield hole.</param>
     /// <returns>The key pegs for the group of codes that was kept.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="guess"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="guess"/> does not have one peg per shield hole, or holds a value that is not a
+    /// <see cref="CodePeg"/> color.
+    /// </exception>
     public Response Answer(IReadOnlyList<CodePeg> guess)
     {
         ArgumentNullException.ThrowIfNull(guess);

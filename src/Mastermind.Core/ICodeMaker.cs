@@ -12,7 +12,12 @@ public interface ICodeMaker
     IReadOnlyList<CodePeg> SecretCode { get; }
 
     /// <summary>Answers a guess with key pegs.</summary>
-    /// <param name="guess">The guess, one peg per shield hole; <see cref="Game"/> checks its length before asking.</param>
-    /// <returns>The black and white key pegs the guess earns.</returns>
+    /// <param name="guess">
+    /// The guess, one peg per shield hole; <see cref="Game"/> checks its length and colors before asking.
+    /// </param>
+    /// <returns>
+    /// The black and white key pegs the guess earns, at most one per shield hole in all;
+    /// <see cref="Game"/> rejects any other answer.
+    /// </returns>
     Response Answer(IReadOnlyList<CodePeg> guess);
 }

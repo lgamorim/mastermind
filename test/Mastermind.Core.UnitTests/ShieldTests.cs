@@ -57,6 +57,18 @@ public class ShieldTests
         action.Should().Throw<ArgumentException>();
     }
 
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void Should_ThrowArgumentException_When_AColorIsUndefined(int value)
+    {
+        CodePeg[] colors = [Black, Blue, (CodePeg)value, White];
+
+        var action = new Action(() => new Shield(colors));
+
+        action.Should().ThrowExactly<ArgumentException>().WithParameterName("colors");
+    }
+
     [Fact]
     public void Should_ThrowArgumentNullException_When_ColorsIsNull()
     {
