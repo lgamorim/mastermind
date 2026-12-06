@@ -30,7 +30,9 @@ Roles — never the same context:
   (e.g. `git diff master...feature/x`), with none of the implementer's working
   context — the handoff summary is the only implementer-authored input it
   receives. It checks the change against the rules this repo already imports,
-  plus any path-scoped rules matching the touched files, and returns an
+  plus the repo's own rule files — each file in `.claude/rules/project/`
+  with no `paths:` frontmatter, and any path-scoped rules matching the
+  touched files — and returns an
   ephemeral findings report naming the commit it reviewed and giving the
   `file:line` each finding applies to. It never edits code, never commits, and
   never merges; nothing it produces is checked in.
@@ -43,7 +45,8 @@ Review rounds:
   range from the commit the previous review's report names to the new branch
   tip (e.g. `git diff <reviewed-sha>..feature/x`). It answers exactly two
   questions — is each accepted finding resolved, and do the changed lines
-  violate an imported rule — and does not reopen content outside that range.
+  violate a rule within the reviewer's authority — and does not reopen
+  content outside that range.
 - The follow-up reviewer's inputs are the fix round's handoff summary, the
   reviewed commit's SHA, and the list of accepted findings. The SHA and the
   list come from the maintainer's adjudication, never from the implementer,
@@ -63,7 +66,8 @@ Boundaries:
   agent runs the merge commands only on the maintainer's explicit approval,
   and the full review happens before any merge.
 - The reviewer's authority is the repo's rule set — the imported modules plus
-  any path-scoped rules matching the touched files: each finding cites the
+  the repo's own rule files, as the Reviewer role above names them: each
+  finding cites the
   specific rule it violates. The reviewer does not invent conventions in the
   review, and "not how I would have written it" is not a finding unless a rule
   says so.
