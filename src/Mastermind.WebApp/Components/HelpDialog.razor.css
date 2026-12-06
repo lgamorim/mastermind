@@ -243,3 +243,28 @@
 .help-modes button:focus-visible {
     outline-offset: -2px;
 }
+
+/* === High contrast: the example's pegs as the board draws them ===
+   Lettered and ringed in white on the black board slice, as in Game.razor.css;
+   last, so it wins over the example's ordinary peg rules. */
+.peg-letter {
+    display: none;
+}
+
+[data-theme="high-contrast"] .help-peg {
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 0 2px #fff;
+}
+
+[data-theme="high-contrast"] .help-peg .peg-letter {
+    display: block;
+    color: #000;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+[data-theme="high-contrast"] .help-peg.peg--black .peg-letter {
+    color: #fff;
+}

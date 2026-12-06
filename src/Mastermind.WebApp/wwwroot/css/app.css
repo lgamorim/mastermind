@@ -226,6 +226,32 @@ button {
     --key-black-off-board: radial-gradient(circle at 40% 35%, #ff8a80, #e5261b 60%);
 }
 
+/* High contrast is for low vision: black on white around the board, with
+   black borders, black filled buttons and black statistics bars, and a
+   solid black rim on the key pegs off the board. The board itself is black
+   (see Board below), since everything drawn on it is made for a dark board.
+   A light theme of its own, so it sets each color outright. */
+[data-theme="high-contrast"] {
+    color-scheme: light;
+    --color-page: #fff;
+    --color-text: #000;
+    --color-panel-text: #000;
+    --color-text-secondary: #1a1a1a;
+    --color-text-muted: #333;
+    --color-surface: #fff;
+    --color-surface-hover: #e6e6e6;
+    --color-border: #000;
+    --color-divider: #000;
+    --color-accent: #000;
+    --color-accent-strong: #000;
+    --color-accent-strong-hover: #333;
+    --color-on-accent: #fff;
+    --color-bar: #000;
+    --color-backdrop: rgba(0, 0, 0, 0.75);
+    --color-on-lit: #000;
+    --key-edge: #000;
+}
+
 /* === Fonts ===
    Shipped with the game so its text looks the same on every device. Both are
    Latin-only cuts of free fonts, renamed as their licences ask; their origin
@@ -348,6 +374,30 @@ button {
     --row-number-color: #ff3b30;
     --key-black-glow: rgba(255, 59, 48, 0.85);
     --key-empty: rgba(255, 255, 255, 0.12);
+}
+
+/* High contrast's board is pure black with a white shield, white row numbers
+   and white rims. The pegs are flat, bright colors, each at 6.9:1 or more
+   against the board and against the black letter it carries (the black peg
+   carries a white one); Game.razor.css rings them in white and shows the
+   letters. An empty key hole is a small white dot, so it reads apart from a
+   white key peg and a black one. */
+[data-theme="high-contrast"] {
+    --board-color: #000;
+    --shield-color: #fff;
+    --shield-hole-color: #000;
+    --peg-hole-color: #000;
+    --black-peg-rim: #fff;
+    --row-number-color: #fff;
+    --peg-red: #ff5c5c;
+    --peg-blue: #5c9dff;
+    --peg-yellow: #ffd500;
+    --peg-green: #2ecc71;
+    --peg-white: #fff;
+    --peg-black: #000;
+    --key-black: #000;
+    --key-white: #fff;
+    --key-empty: radial-gradient(circle, #fff 0 1.5px, transparent 2px);
 }
 
 /* === Blazor template === */

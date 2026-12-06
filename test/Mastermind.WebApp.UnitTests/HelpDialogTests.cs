@@ -131,6 +131,18 @@ public class HelpDialogTests : BunitContext
         response.Should().Be(new Response(1, 2));
     }
 
+    [Fact]
+    public void Should_LetterEachExamplePegWithItsColor_When_Rendered()
+    {
+        var cut = RenderFor(GameMode.FreePlay);
+
+        var code = cut.FindAll(".help-example-code .help-peg .peg-letter").Select(letter => letter.TextContent);
+        var guess = cut.FindAll(".help-example-guess .help-peg .peg-letter").Select(letter => letter.TextContent);
+
+        code.Should().Equal("R", "B", "G", "G");
+        guess.Should().Equal("R", "G", "Y", "B");
+    }
+
     // "peg--green" back to CodePeg.Green.
     private static CodePeg[] PegColors(IEnumerable<IElement> pegs) =>
         [.. pegs.Select(peg => Enum.Parse<CodePeg>(

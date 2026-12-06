@@ -18,6 +18,7 @@ public partial class ThemePicker
         new("black-plastic", "Black plastic"),
         new("travel", "Travel"),
         new("electronic", "Electronic"),
+        new("high-contrast", "High contrast"),
     ];
 
     private readonly ElementReference[] _items = new ElementReference[Themes.Length];

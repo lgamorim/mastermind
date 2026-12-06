@@ -33,7 +33,12 @@
             @for (var i = 0; i < GameState.BoardConfig.ShieldSize; i++)
             {
                 var si = i;
-                <div class="shield-hole @(GameState.RevealedSecretCode is not null ? ToPegClass(GameState.RevealedSecretCode[si]) : "")"></div>
+                <div class="shield-hole @(GameState.RevealedSecretCode is not null ? ToPegClass(GameState.RevealedSecretCode[si]) : "")">
+                    @if (GameState.RevealedSecretCode is { } revealed)
+                    {
+                        <span class="peg-letter" aria-hidden="true">@PegLetter.For(revealed[si])</span>
+                    }
+                </div>
             }
         </div>
 
@@ -65,7 +70,7 @@
                             var pi = pegIndex;
                             @if (isPlayed)
                             {
-                                <div class="peg-hole @ToPegClass(GameState.History[ri].Guess[pi])"></div>
+                                <div class="peg-hole @ToPegClass(GameState.History[ri].Guess[pi])"><span class="peg-letter" aria-hidden="true">@PegLetter.For(GameState.History[ri].Guess[pi])</span></div>
                             }
                             else if (isActive)
                             {
@@ -78,6 +83,10 @@
                                         @ondragleave="() => OnSlotDragLeave(pi)"
                                         @ondrop="() => OnSlotDrop(pi)"
                                         @onclick="() => OnSlotClick(pi)">
+                                    @if (slotColor is { } placed)
+                                    {
+                                        <span class="peg-letter" aria-hidden="true">@PegLetter.For(placed)</span>
+                                    }
                                 </button>
                             }
                             else
@@ -124,6 +133,7 @@
                             @ondragstart="() => OnPaletteDragStart(paletteColor)"
                             @ondragend="OnPaletteDragEnd"
                             @onclick="() => OnPaletteClick(paletteColor)">
+                        <span class="peg-letter" aria-hidden="true">@PegLetter.For(paletteColor)</span>
                     </button>
                 }
             </div>

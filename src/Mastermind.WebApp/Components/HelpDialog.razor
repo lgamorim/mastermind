@@ -30,7 +30,7 @@
                 <span class="help-example-code" role="img" aria-label="@string.Join(", ", ExampleCode)">
                     @foreach (var peg in ExampleCode)
                     {
-                        <span class="help-peg @PegClass(peg)" title="@peg"></span>
+                        <span class="help-peg @PegClass(peg)" title="@peg"><span class="peg-letter" aria-hidden="true">@PegLetter.For(peg)</span></span>
                     }
                 </span>
             </div>
@@ -39,7 +39,7 @@
                 <span class="help-example-guess" role="img" aria-label="@string.Join(", ", ExampleGuess)">
                     @foreach (var peg in ExampleGuess)
                     {
-                        <span class="help-peg @PegClass(peg)" title="@peg"></span>
+                        <span class="help-peg @PegClass(peg)" title="@peg"><span class="peg-letter" aria-hidden="true">@PegLetter.For(peg)</span></span>
                     }
                 </span>
                 <span class="help-example-keys" role="img" aria-label="@KeyPegsLabel()">

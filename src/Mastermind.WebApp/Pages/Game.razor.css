@@ -624,3 +624,67 @@
     transform: translateY(-4px) scale(1.12);
     box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.75), 0 6px 10px rgba(0, 0, 0, 0.5);
 }
+
+/* === High contrast ===
+   Every peg carries its letter (see PegLetter), hidden in the other themes.
+   High contrast shows the letters, rings every hole and peg in white against
+   the black board (black against the white shield), outlines the active row
+   in white rather than tinting it, and gives the selected color a second,
+   white ring outside its black one. These come last so they win over the
+   ordinary peg, row and palette rules they replace. */
+.peg-letter {
+    display: none;
+}
+
+[data-theme="high-contrast"] .peg-letter {
+    display: block;
+    color: #000;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+[data-theme="high-contrast"] .peg--black .peg-letter {
+    color: #fff;
+}
+
+[data-theme="high-contrast"] .peg-hole,
+[data-theme="high-contrast"] .palette-peg,
+[data-theme="high-contrast"] .shield-hole {
+    display: grid;
+    place-items: center;
+}
+
+[data-theme="high-contrast"] .peg-hole,
+[data-theme="high-contrast"] .palette-peg {
+    box-shadow: 0 0 0 2px #fff;
+}
+
+[data-theme="high-contrast"] .shield-hole {
+    box-shadow: 0 0 0 2px #000;
+}
+
+[data-theme="high-contrast"] .palette-peg.selected {
+    box-shadow: 0 0 0 2px #000, 0 0 0 5px #fff;
+}
+
+[data-theme="high-contrast"] .board-row.active {
+    background: transparent;
+    outline: 2px solid #fff;
+}
+
+[data-theme="high-contrast"] .row-number {
+    font-size: 0.8125rem;
+    font-weight: 800;
+}
+
+[data-theme="high-contrast"] .palette {
+    border-top-color: #fff;
+}
+
+[data-theme="high-contrast"] .btn-submit:disabled {
+    background: #000;
+    color: #fff;
+    outline: 2px dashed #fff;
+    outline-offset: -2px;
+}

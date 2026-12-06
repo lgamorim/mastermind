@@ -79,6 +79,52 @@ public class GameTests : BunitContext
     }
 
     [Fact]
+    public void Should_LetterEachPaletteColorWithoutSpeakingIt_When_ThePageRenders()
+    {
+        var cut = Render<Game>();
+
+        var letters = cut.FindAll(".palette-peg .peg-letter");
+
+        letters.Select(letter => letter.TextContent).Should().Equal("R", "B", "Y", "G", "W", "K");
+        letters.Should().OnlyContain(letter => letter.GetAttribute("aria-hidden") == "true");
+    }
+
+    [Fact]
+    public void Should_LetterAPlacedPegButNotAnEmptyHole_When_AColorIsPlaced()
+    {
+        var cut = Render<Game>();
+
+        cut.FindAll(".palette-peg")[(int)CodePeg.Green].Click();
+        cut.FindAll(".drop-zone")[0].Click();
+
+        var slots = cut.FindAll(".drop-zone");
+        var placed = slots[0].QuerySelector(".peg-letter")?.TextContent;
+        placed.Should().Be("G");
+        slots[1].QuerySelector(".peg-letter").Should().BeNull();
+    }
+
+    [Fact]
+    public void Should_LetterEachPegOfAPlayedGuess_When_TheGuessIsPlayed()
+    {
+        var cut = Render<Game>();
+
+        PlayGuess(cut, [CodePeg.White, CodePeg.Black, CodePeg.Red, CodePeg.Blue]);
+
+        cut.Find(".board-row.played").QuerySelectorAll(".peg-hole .peg-letter").Select(letter => letter.TextContent)
+            .Should().Equal("W", "K", "R", "B");
+    }
+
+    [Fact]
+    public void Should_LetterTheRevealedCode_When_TheGameEnds()
+    {
+        var cut = Render<Game>();
+
+        PlayGuess(cut, SecretCode);
+
+        cut.FindAll(".shield .peg-letter").Select(letter => letter.TextContent).Should().Equal("R", "B", "Y", "G");
+    }
+
+    [Fact]
     public void Should_ReadTheTitleAsMastermind_When_AScreenReaderReachesIt()
     {
         var cut = Render<Game>();
