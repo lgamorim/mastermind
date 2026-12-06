@@ -137,9 +137,10 @@
     gap: 10px;
 }
 
+/* Bright enough for 4.5:1 on the lightest boards, Walnut's and Travel's. */
 .help-example-label {
     width: 3rem;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(255, 255, 255, 0.75);
     font-size: 0.75rem;
     font-weight: 600;
 }
@@ -150,11 +151,12 @@
     gap: 6px;
 }
 
+/* The example is a slice of the board, so its pegs wear the board's rims. */
 .help-peg {
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 1.5px var(--peg-rim);
 }
 
 .help-peg.peg--red { background: var(--peg-red); }
@@ -179,8 +181,8 @@
 }
 
 .key-black {
-    background: var(--key-black);
-    box-shadow: 0 0 0 1px var(--black-peg-rim), 0 0 4px var(--key-black-glow);
+    background: var(--key-black-on-board);
+    box-shadow: 0 0 0 1px var(--key-black-rim), 0 0 4px var(--key-black-glow);
 }
 
 .key-white {
@@ -267,4 +269,22 @@
 
 [data-theme="high-contrast"] .help-peg.peg--black .peg-letter {
     color: #fff;
+}
+
+/* Windows' high-contrast modes repaint backgrounds in system colors, which
+   blanked the example's pegs and the legend's key pegs, and hid which mode is
+   pressed. The pegs keep their colors, outlined in the text color, and the
+   pressed mode takes the system's highlight colors. */
+@media (forced-colors: active) {
+    .help-peg,
+    .key-peg-dot {
+        forced-color-adjust: none;
+        outline: 1px solid CanvasText;
+    }
+
+    .help-modes button[aria-pressed="true"] {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+    }
 }

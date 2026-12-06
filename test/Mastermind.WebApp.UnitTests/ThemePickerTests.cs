@@ -3,7 +3,9 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
 using Mastermind.WebApp.Components;
+using Mastermind.WebApp.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Xunit;
 
@@ -11,6 +13,13 @@ namespace Mastermind.WebApp.UnitTests;
 
 public class ThemePickerTests : BunitContext
 {
+    private readonly CurrentTheme _currentTheme = new();
+
+    public ThemePickerTests()
+    {
+        Services.AddSingleton(_currentTheme);
+    }
+
     private IRenderedComponent<ThemePicker> RenderWith(string? theme)
     {
         JSInterop.Setup<string?>("mastermindTheme.get").SetResult(theme);
@@ -56,6 +65,34 @@ public class ThemePickerTests : BunitContext
         var cut = RenderWith(theme);
 
         cut.Find(".theme-picker-button").TextContent.Trim().Should().Be("Theme: Classic");
+    }
+
+    // Other components word things by theme, so the picker passes on the theme it reads.
+    [Fact]
+    public void Should_ShareTheThemeOnScreen_When_Rendered()
+    {
+        var cut = RenderWith("electronic");
+
+        cut.WaitForAssertion(() => _currentTheme.Id.Should().Be("electronic"));
+    }
+
+    [Fact]
+    public void Should_ShareClassic_When_TheThemeOnScreenIsClassic()
+    {
+        var cut = RenderWith("classic");
+
+        cut.WaitForAssertion(() => _currentTheme.Id.Should().Be("classic"));
+    }
+
+    [Fact]
+    public void Should_ShareTheChosenTheme_When_AThemeIsChosen()
+    {
+        var cut = RenderWith("classic");
+        cut.Find(".theme-picker-button").Click();
+
+        cut.FindAll("[role=menuitemradio]")[5].Click();
+
+        _currentTheme.Id.Should().Be("electronic");
     }
 
     [Fact]

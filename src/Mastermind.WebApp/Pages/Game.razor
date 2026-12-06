@@ -21,18 +21,22 @@
         </div>
         <div class="options-end">
             <HelpDialog Mode="GameState.Mode" DailyAvailable="DailyAvailable" />
-            <button type="button" class="coach-toggle" aria-pressed="@(_coachOn ? "true" : "false")" aria-label="@CoachLabel" title="@CoachTooltip" disabled="@_isLoadingSavedState" @onclick="ToggleCoach"><span class="coach-peg" aria-hidden="true"></span>@(_coachOn ? CoachCount.Number(GameState.CoachNotes) : "Coach")</button>
+            <button type="button" class="coach-toggle" aria-pressed="@(_coachOn ? "true" : "false")" aria-label="Coach" aria-describedby="@(_coachOn ? "coach-count" : null)" title="@CoachTooltip" disabled="@_isLoadingSavedState" @onclick="ToggleCoach"><span class="coach-peg" aria-hidden="true"></span>@(_coachOn ? CoachCount.Number(GameState.CoachNotes) : "Coach")</button>
         </div>
     </div>
 
     @if (IsShowingAnEarlierDaily)
     {
-        <p class="daily-new" role="status">A new puzzle is out: Daily #@DailyPuzzle.NumberFor(Today). Choose it above when you're ready.</p>
+        <p class="daily-new">@NewPuzzleMessage</p>
     }
 
     <div class="board">
 
         <div class="shield">
+            @if (GameState.RevealedSecretCode is { } secret)
+            {
+                <span class="shield-report visually-hidden">Secret code: @GuessReport.Colors(secret).</span>
+            }
             @for (var i = 0; i < GameState.BoardConfig.ShieldSize; i++)
             {
                 var si = i;
@@ -47,7 +51,8 @@
 
         @if (GameState.IsGameOver)
         {
-            <div class="result-banner @(GameState.HasWon ? "result-win" : "result-loss")">
+            @* Takes focus when the game ends, as the board's controls go. *@
+            <div class="result-banner @(GameState.HasWon ? "result-win" : "result-loss")" tabindex="-1" @ref="_resultBanner">
                 @ResultMessage()
             </div>
         }
@@ -67,6 +72,10 @@
                             <span class="visually-hidden">@($" (contradicts guess {earlier})")</span>
                         }
                     </span>
+                    @if (isPlayed)
+                    {
+                        <span class="row-report visually-hidden">@GuessReport.Describe(GameState.History[ri].Guess, GameState.History[ri].Response, CurrentTheme.BlackKeyPegWord)</span>
+                    }
                     <div class="peg-holes">
                         @for (var pegIndex = 0; pegIndex < GameState.BoardConfig.ShieldSize; pegIndex++)
                         {
@@ -81,6 +90,7 @@
                                 <button type="button"
                                         class="peg-hole drop-zone @(slotColor.HasValue ? ToPegClass(slotColor.Value) : "") @(_dragOverSlot == pi ? "drag-over" : "")"
                                         aria-label="@ToSlotLabel(pi, slotColor)"
+                                        @ref="_activeHoles[pi]"
                                         disabled="@_isLoadingSavedState"
                                         @ondragover:preventDefault
                                         @ondragenter="() => _dragOverSlot = pi"
@@ -109,10 +119,14 @@
             }
         </div>
 
-        @if (_coachOn)
-        {
-            <CoachPanel Notes="GameState.CoachNotes" />
-        }
+        @* On the page while the coach is off too, so the count is read out when it is
+           switched on: a live region added already filled goes unread. *@
+        <div class="coach-area" role="status">
+            @if (_coachOn)
+            {
+                <CoachPanel Notes="GameState.CoachNotes" />
+            }
+        </div>
 
         @if (!GameState.IsGameOver)
         {
@@ -157,7 +171,7 @@
                 <button type="button" class="btn-share" @onclick="ShareResultAsync">Share result</button>
                 @if (_shareStatus is not null)
                 {
-                    <p class="share-status" role="status">@_shareStatus</p>
+                    <p class="share-status">@_shareStatus</p>
                 }
                 @if (_shareFallbackText is not null)
                 {
@@ -174,4 +188,9 @@
     <div class="stats-area" hidden="@(!IsFreePlay || _isLoadingSavedState)">
         <StatsPanel Stats="GameState.Stats" HighlightedGuessCount="GameState.CountedWinGuessCount" />
     </div>
+
+    @* What a screen reader should hear after a move: each guess with its feedback, the
+       result, the share outcome, a new puzzle at midnight. One region, on the page from the
+       start, since a live region added already filled goes unread. *@
+    <p class="announcer visually-hidden" role="status">@_announcement</p>
 </div>

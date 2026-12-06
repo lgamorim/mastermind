@@ -1,4 +1,5 @@
-﻿using Bunit;
+﻿using System.Linq;
+using Bunit;
 using FluentAssertions;
 using Mastermind.Core;
 using Mastermind.WebApp.Components;
@@ -44,12 +45,16 @@ public class CoachPanelTests : BunitContext
             .Be("Guess 2 couldn't have been the code because it contradicts the feedback on guess 1.");
     }
 
+    // Each flagged row's reason stays on screen, not only in the row number's tooltip,
+    // which no keyboard or touch can reach.
     [Fact]
-    public void Should_OnlyWarnAboutTheLatestGuess_When_AnEarlierOneWasTheContradiction()
+    public void Should_WarnAboutEveryContradictedGuess_When_SeveralCouldNotHaveBeenTheCode()
     {
-        var cut = RenderWith(new CoachNote(1, 500, null), new CoachNote(2, 192, 1), new CoachNote(3, 12, null));
+        var cut = RenderWith(new CoachNote(1, 500, null), new CoachNote(2, 192, 1), new CoachNote(3, 12, null), new CoachNote(4, 3, 2));
 
-        cut.FindAll(".coach-warning").Should().BeEmpty();
+        cut.FindAll(".coach-warning").Select(warning => warning.TextContent).Should().Equal(
+            "Guess 2 couldn't have been the code because it contradicts the feedback on guess 1.",
+            "Guess 4 couldn't have been the code because it contradicts the feedback on guess 2.");
     }
 
     [Fact]
@@ -61,11 +66,13 @@ public class CoachPanelTests : BunitContext
         cut.Find(".coach-count").ClassList.Should().Contain("visually-hidden");
     }
 
+    // The page's live region around the panel announces it: a region of its own would be
+    // added already filled when the coach is switched on, which screen readers miss.
     [Fact]
-    public void Should_AnnounceUpdatesPolitely_When_Rendered()
+    public void Should_LeaveTheAnnouncingToThePage_When_Rendered()
     {
         var cut = RenderWith(new CoachNote(1, 256, null));
 
-        cut.Find(".coach").GetAttribute("role").Should().Be("status");
+        cut.Find(".coach").HasAttribute("role").Should().BeFalse();
     }
 }

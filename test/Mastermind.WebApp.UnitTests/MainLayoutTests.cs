@@ -3,6 +3,7 @@ using FluentAssertions;
 using Mastermind.WebApp.Layout;
 using Mastermind.WebApp.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Mastermind.WebApp.UnitTests;
@@ -12,6 +13,7 @@ public class MainLayoutTests : BunitContext
     public MainLayoutTests()
     {
         JSInterop.Setup<string?>("mastermindTheme.get").SetResult("classic");
+        Services.AddSingleton(new CurrentTheme());
     }
 
     [Fact]

@@ -15,6 +15,17 @@ public partial class Game : IAsyncDisposable
     private CodePeg? _selectedColor;
     private int? _dragOverSlot;
 
+    // What the page's live region last said; cleared when the board is, so the same words
+    // about the next game are still read out.
+    private string? _announcement;
+
+    // Focus moves after a guess is played: the Submit button it was on is disabled once the
+    // row clears, and gone once the game ends. It goes to the next row's first hole, or to
+    // the result.
+    private readonly ElementReference[] _activeHoles = new ElementReference[BoardConfig.Standard.ShieldSize];
+    private ElementReference _resultBanner;
+    private bool _focusAfterGuess;
+
     // Off by default so the classic game stays unaided; the player opts in to
     // the coach's counts and contradiction warnings.
     private bool _coachOn;
@@ -66,13 +77,18 @@ public partial class Game : IAsyncDisposable
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
+    // default!: assigned by the framework before use, as GameState above.
+    [Inject]
+    private CurrentTheme CurrentTheme { get; set; } = default!;
+
     private bool AllSlotsFilled => _guessSlots.All(slot => slot is not null);
 
-    // Switched on, the Coach button's label is a bare count; its name and tooltip
-    // carry the sentence that says what the number counts.
-    private string CoachLabel => _coachOn ? $"Coach: {CoachCount.Sentence(GameState.CoachNotes)}" : "Coach";
-
+    // Switched on, the Coach button's label is a bare count. Its name stays Coach, so it
+    // doesn't change with every count; the coach's count sentence describes it, and its
+    // tooltip says the same.
     private string? CoachTooltip => _coachOn ? CoachCount.Sentence(GameState.CoachNotes) : null;
+
+    private string NewPuzzleMessage => $"A new puzzle is out: Daily #{DailyPuzzle.NumberFor(Today)}. Choose it above when you're ready.";
 
     // The daily puzzle follows the player's own calendar, changing at their local midnight.
     private DateOnly Today => _today;
@@ -99,7 +115,12 @@ public partial class Game : IAsyncDisposable
         var now = Clock.GetLocalNow();
         _today = DateOnly.FromDateTime(now.DateTime);
         _midnightTimer = Clock.CreateTimer(_ => _ = InvokeAsync(OnMidnight), null, UntilMidnight(now), Timeout.InfiniteTimeSpan);
+        CurrentTheme.Changed += OnThemeChanged;
     }
+
+    // The played rows call black key pegs by the theme's word for them. The theme menu sets
+    // it outside this page's event handlers.
+    private void OnThemeChanged() => _ = InvokeAsync(StateHasChanged);
 
     // ?debug=true (or 1, yes, on) asks to show the secret code; GameStateService honors it
     // only in a Development build, so the online version ignores it.
@@ -123,6 +144,10 @@ public partial class Game : IAsyncDisposable
         var now = Clock.GetLocalNow();
         _today = DateOnly.FromDateTime(now.DateTime);
         _midnightTimer?.Change(UntilMidnight(now), Timeout.InfiniteTimeSpan);
+        if (IsShowingAnEarlierDaily)
+        {
+            _announcement = NewPuzzleMessage;
+        }
 
         // Fired by a timer, outside any event handler Blazor would re-render after.
         StateHasChanged();
@@ -154,8 +179,19 @@ public partial class Game : IAsyncDisposable
     // then on the page listens for other tabs writing to storage.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (firstRender)
+        {
+            await LoadSavedStateAsync();
+        }
+        else if (_focusAfterGuess)
+        {
+            _focusAfterGuess = false;
+            await (GameState.IsGameOver ? _resultBanner : _activeHoles[0]).FocusAsync();
+        }
+    }
 
+    private async Task LoadSavedStateAsync()
+    {
         await SyncWithStorageAsync();
         var coachOn = await Storage.LoadCoachAsync();
         if (_closing.IsCancellationRequested) return;
@@ -186,6 +222,7 @@ public partial class Game : IAsyncDisposable
         _closing.Cancel();
         _closing.Dispose();
         _midnightTimer?.Dispose();
+        CurrentTheme.Changed -= OnThemeChanged;
         if (_storageListener is null) return;
 
         try
@@ -282,6 +319,7 @@ public partial class Game : IAsyncDisposable
         _dragOverSlot = null;
         _shareStatus = null;
         _shareFallbackText = null;
+        _announcement = null;
     }
 
     private string ResultMessage()
@@ -309,6 +347,10 @@ public partial class Game : IAsyncDisposable
         if (GameState.DailyDate is not { } date) return;
 
         var text = DailyShareText.Create(DailyPuzzle.NumberFor(date), GameState.History, GameState.HasWon);
+
+        // Cleared first, so a second click with the same outcome is read out again: the page
+        // renders while the browser answers.
+        _announcement = null;
         try
         {
             await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
@@ -320,6 +362,8 @@ public partial class Game : IAsyncDisposable
             _shareStatus = "Your browser didn't allow copying, so copy it from the box below.";
             _shareFallbackText = text;
         }
+
+        _announcement = _shareStatus;
     }
 
     // Saves the game on screen after every move, and the stats only when the
@@ -433,13 +477,16 @@ public partial class Game : IAsyncDisposable
 
         var statsBefore = GameState.Stats;
 
-        if (GameState.TrySubmitGuess(guess, out _, out var error))
+        if (GameState.TrySubmitGuess(guess, out var response, out var error))
         {
             Array.Clear(_guessSlots);
             _submitError = null;
             _draggedColor = null;
             _selectedColor = null;
             _dragOverSlot = null;
+            _announcement = $"Guess {GameState.History.Count}: {GuessReport.Describe(guess, response, CurrentTheme.BlackKeyPegWord)}"
+                + (GameState.IsGameOver ? $" {ResultMessage()}" : "");
+            _focusAfterGuess = true;
             await SaveProgressAsync(statsBefore);
         }
         else

@@ -1,4 +1,6 @@
 @inject IJSRuntime JS
+@inject CurrentTheme CurrentTheme
+@implements IDisposable
 
 <button type="button" class="btn-help" aria-label="How to play" title="How to play" @onclick="OpenAsync">?</button>
 
@@ -52,13 +54,13 @@
         </div>
 
         <ul class="help-keys">
-            <li><span class="key-peg-dot key-black"></span> A <strong>black</strong> key peg: right color, right place. Here, the Red.</li>
+            <li><span class="key-peg-dot key-black"></span> A <strong>@CurrentTheme.BlackKeyPegWord</strong> key peg: right color, right place. Here, the Red.</li>
             <li><span class="key-peg-dot key-white"></span> A <strong>white</strong> key peg: right color, wrong place. Here, the Green and the Blue.</li>
             <li>The Yellow isn't in the code, so it earns nothing.</li>
         </ul>
         <p>
             Key pegs don't say which of your pegs they belong to: that's for you to work out.
-            Four black key pegs crack the code.
+            Four @CurrentTheme.BlackKeyPegWord key pegs crack the code.
         </p>
     </section>
 
@@ -150,6 +152,14 @@
     [Parameter, EditorRequired]
     public bool DailyAvailable { get; set; }
 
+    protected override void OnInitialized() => CurrentTheme.Changed += OnThemeChanged;
+
+    // The theme menu reads the theme after the page first draws, and sets it outside this
+    // component's event handlers.
+    private void OnThemeChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => CurrentTheme.Changed -= OnThemeChanged;
+
     private async Task OpenAsync()
     {
         _section = Mode;
@@ -165,6 +175,6 @@
             .Concat(Enumerable.Repeat("key-white", ExampleResponse.WhiteKeyPegs))
             .Concat(Enumerable.Repeat("key-empty", ExampleCode.Length - ExampleResponse.BlackKeyPegs - ExampleResponse.WhiteKeyPegs));
 
-    private static string KeyPegsLabel() =>
-        $"{ExampleResponse.BlackKeyPegs} black and {ExampleResponse.WhiteKeyPegs} white key pegs";
+    private string KeyPegsLabel() =>
+        $"{ExampleResponse.BlackKeyPegs} {CurrentTheme.BlackKeyPegWord} and {ExampleResponse.WhiteKeyPegs} white key pegs";
 }

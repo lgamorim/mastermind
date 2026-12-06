@@ -1,11 +1,16 @@
-@* role="status" so screen readers announce each new count without moving focus. The
-   count is for them only: the Coach button shows it on screen, so the panel appears
-   only when there is a warning. *@
-<div class="coach" role="status">
-    <p class="coach-count visually-hidden">@CoachCount.Sentence(Notes)</p>
-    @if (Latest is { ContradictedAttempt: { } contradicted } latest)
+@* Announced by the page's live region around the panel: a region of the panel's own would
+   arrive already filled when the coach is switched on, and go unread. The count is for
+   screen readers only: the Coach button shows it on screen, and is described by it, so the
+   panel appears only when there is a warning. Every flagged guess keeps its warning, so the
+   reason is on screen, not only in the row number's tooltip. *@
+<div class="coach">
+    <p id="coach-count" class="coach-count visually-hidden">@CoachCount.Sentence(Notes)</p>
+    @foreach (var note in Notes)
     {
-        <p class="coach-warning">Guess @latest.Attempt couldn't have been the code because it contradicts the feedback on guess @contradicted.</p>
+        if (note.ContradictedAttempt is { } contradicted)
+        {
+            <p class="coach-warning">Guess @note.Attempt couldn't have been the code because it contradicts the feedback on guess @contradicted.</p>
+        }
     }
 </div>
 
@@ -13,6 +18,4 @@
     // One note per played guess, oldest first, as Coach.Review returns them.
     [Parameter, EditorRequired]
     public IReadOnlyList<CoachNote> Notes { get; set; } = [];
-
-    private CoachNote? Latest => Notes.Count > 0 ? Notes[^1] : null;
 }

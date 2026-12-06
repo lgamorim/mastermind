@@ -63,6 +63,14 @@
     outline-offset: -2px;
 }
 
+/* The ring draws inside the button, since the switch clips anything outside
+   it, so on the pressed button it would sit on the filled color, where the
+   amber is faint in most themes. The label's color is at 4.5:1 there in every
+   theme. */
+.mode-switch button[aria-pressed="true"]:focus-visible {
+    outline-color: var(--color-on-accent);
+}
+
 /* On narrow phones the column beside How to play and Coach is too narrow for
    the switch's labels on one line (about 167px at 320px wide, against about
    198px), so they broke onto two. Tighter side padding and a narrower gap
@@ -91,10 +99,11 @@
 
 /* Coach is a toggle button shaped like the mode switch beside it. Off, it
    reads "Coach" beside an empty peg hole; on, it fills amber, the coach's own
-   color (a contradicted row number and the coach's warning share it), a white
-   key peg (the one key peg the page shows nowhere else) drops into the hole,
-   and the label becomes the coach's count of the codes that still fit the
-   feedback. The label stays maroon on the amber, where white would be faint.
+   color (a contradicted row number and the coach's warning share it, paler on
+   the lighter boards), a white key peg (the one key peg the page shows nowhere
+   else) drops into the hole, and the label becomes the coach's count of the
+   codes that still fit the feedback. The label turns the theme's dark on-lit
+   color on the amber, where white would be faint.
    The minimum width holds the button steady as the label swaps between the
    word and counts up to "1,296". */
 .coach-toggle {
@@ -136,11 +145,12 @@
     transition: background 0.12s, border-color 0.12s;
 }
 
-/* The fine maroon edge keeps the white peg from fading into the pale amber. */
+/* A fine edge in the label's color keeps the white peg from fading into the
+   pale amber. */
 .coach-toggle[aria-pressed="true"] .coach-peg {
     border-color: transparent;
     background: var(--key-white);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(90, 17, 23, 0.25);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--color-on-lit) 25%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -265,13 +275,18 @@
     background: var(--color-accent-strong-hover);
 }
 
+/* Submit, Try again and Share sit on the board, so they are amber, which
+   stands at 3:1 or more against every board, labelled in the theme's dark
+   on-lit color, like the lit Coach button. A hover lightens them, keeping the
+   contrast. */
 .btn-submit {
-    background: #b45309;
+    background: #f59e0b;
+    color: var(--color-on-lit);
     padding: 0.5rem 1.5rem;
 }
 
 .btn-submit:hover:not(:disabled) {
-    background: #92400e;
+    background: #fbbf24;
 }
 
 .btn-submit:disabled {
@@ -328,12 +343,12 @@
 
 .result-win {
     background: #166534;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 0 0 1px var(--result-banner-edge);
 }
 
 .result-loss {
     background: #7f1d1d;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px var(--result-banner-edge);
 }
 
 /* === Board rows === */
@@ -382,7 +397,7 @@
 /* A guess the coach says could not have been the code: its number turns
    amber, with the reason in the tooltip and in text for screen readers. */
 .board-row.contradicted .row-number {
-    color: #fcd34d;
+    color: var(--coach-text-color);
 }
 
 .visually-hidden {
@@ -411,7 +426,7 @@
     height: 42px;
     border-radius: 50%;
     background: var(--peg-hole-color);
-    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85), inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85), inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 0 1.5px var(--peg-hole-rim);
     flex-shrink: 0;
 }
 
@@ -465,8 +480,8 @@
 }
 
 .key-black {
-    background: var(--key-black);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--black-peg-rim), 0 0 5px var(--key-black-glow);
+    background: var(--key-black-on-board);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--key-black-rim), 0 0 5px var(--key-black-glow);
 }
 
 .key-white {
@@ -482,32 +497,39 @@
 
 .peg--red {
     background: var(--peg-red);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1.5px var(--peg-rim);
 }
 
 .peg--blue {
     background: var(--peg-blue);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1.5px var(--peg-rim);
 }
 
 .peg--yellow {
     background: var(--peg-yellow);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1.5px var(--peg-rim);
 }
 
 .peg--green {
     background: var(--peg-green);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1.5px var(--peg-rim);
 }
 
 .peg--white {
     background: var(--peg-white);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1.5px var(--peg-rim);
 }
 
 .peg--black {
     background: var(--peg-black);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 0 1.5px var(--black-peg-rim);
+}
+
+/* Black plastic's grey shield is as light as a revealed white peg's edge and
+   as dark as a green one's, so those two are ringed in black there. */
+[data-theme="black-plastic"] .shield-hole.peg--white,
+[data-theme="black-plastic"] .shield-hole.peg--green {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 1.5px rgba(8, 8, 10, 0.75);
 }
 
 /* === Submit area === */
@@ -537,8 +559,8 @@
     padding: 0.5rem 1.5rem;
     border: none;
     border-radius: 6px;
-    background: #b45309;
-    color: #fff;
+    background: #f59e0b;
+    color: var(--color-on-lit);
     font-size: 0.875rem;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -546,7 +568,7 @@
 }
 
 .btn-try-again:hover {
-    background: #92400e;
+    background: #fbbf24;
 }
 
 /* === Daily result sharing === */
@@ -563,8 +585,8 @@
     padding: 0.5rem 1.5rem;
     border: none;
     border-radius: 6px;
-    background: #b45309;
-    color: #fff;
+    background: #f59e0b;
+    color: var(--color-on-lit);
     font-size: 0.875rem;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -572,7 +594,7 @@
 }
 
 .btn-share:hover {
-    background: #92400e;
+    background: #fbbf24;
 }
 
 .share-status {
@@ -640,6 +662,9 @@
    ordinary peg, row and palette rules they replace. */
 .peg-letter {
     display: none;
+    /* Shown in High contrast, where it fills the hole: a drag over it must
+       still reach the hole, or the hole loses its highlight. */
+    pointer-events: none;
 }
 
 [data-theme="high-contrast"] .peg-letter {
@@ -670,6 +695,29 @@
     box-shadow: 0 0 0 2px #000;
 }
 
+/* A black peg is as black as an empty hole and wears the same white ring, so
+   an empty hole's ring is dashed. A hole with keyboard focus keeps its focus
+   ring instead. */
+[data-theme="high-contrast"] .peg-hole:not([class*="peg--"]):not(:focus-visible) {
+    box-shadow: none;
+    outline: 2px dashed #fff;
+    outline-offset: 0;
+}
+
+/* The hole a peg is dragged over gets a ring wider than its neighbors', as
+   brightly white. */
+[data-theme="high-contrast"] .peg-hole.drop-zone.drag-over {
+    box-shadow: 0 0 0 4px #fff;
+    outline: none;
+}
+
+/* The title's pegs sit on the white page, where the yellow one all but
+   vanished, so each is ringed in black. */
+[data-theme="high-contrast"] .game-title-peg::before,
+[data-theme="high-contrast"] .game-title-code > span {
+    box-shadow: 0 0 0 1px #000;
+}
+
 [data-theme="high-contrast"] .palette-peg.selected {
     box-shadow: 0 0 0 2px #000, 0 0 0 5px #fff;
 }
@@ -684,6 +732,15 @@
     font-weight: 800;
 }
 
+/* Amber barely differs from bold white, so a contradicted row's number is
+   written in black on an amber tab. */
+[data-theme="high-contrast"] .board-row.contradicted .row-number {
+    border-radius: 4px;
+    padding-inline: 2px;
+    background: var(--coach-text-color);
+    color: #000;
+}
+
 [data-theme="high-contrast"] .palette {
     border-top-color: #fff;
 }
@@ -693,4 +750,30 @@
     color: #fff;
     outline: 2px dashed #fff;
     outline-offset: -2px;
+}
+
+/* === Forced colors ===
+   Windows' high-contrast modes repaint every background in the system's own
+   colors and drop shadows, which wiped out what the game is made of: every
+   peg went blank, the title lost its pegs (reading "Mastermınd"), and the
+   pressed mode button looked like the others. The pegs keep their own colors
+   here, and every hole, peg and key peg is outlined in the text color, so the
+   ones colored like the background still show. The pressed mode button takes
+   the system's highlight colors. */
+@media (forced-colors: active) {
+    .peg-hole,
+    .shield-hole,
+    .palette-peg,
+    .key-peg-dot,
+    .game-title-peg::before,
+    .game-title-code > span {
+        forced-color-adjust: none;
+        outline: 1px solid CanvasText;
+    }
+
+    .mode-switch button[aria-pressed="true"] {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+    }
 }

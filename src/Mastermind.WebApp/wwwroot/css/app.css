@@ -116,8 +116,9 @@ button {
        visible on a light page. On a dark page the black all but disappears,
        and a bright ring around it reads as an empty hole, so in dark the black
        catches a gloss up and to the left, as a black peg does under a lamp,
-       and keeps only a faint rim; light keeps the flat black. */
-    --key-edge: light-dark(rgba(0, 0, 0, 0.35), rgba(240, 230, 200, 0.14));
+       with a rim just strong enough for 3:1 against the dark page, so the peg
+       still has an edge; light keeps the flat black. */
+    --key-edge: light-dark(rgba(0, 0, 0, 0.35), rgba(240, 230, 200, 0.4));
     --key-black-off-board: radial-gradient(circle at 35% 30%, light-dark(var(--key-black), #6b625a), var(--key-black) 65%);
 }
 
@@ -125,9 +126,41 @@ button {
     color-scheme: dark;
 }
 
+/* A browser without light-dark() (Safari before 17.5) keeps a custom property
+   that uses it, but any color that reads it then fails and falls back to
+   transparent or the inherited color: a see-through dialog and black text on
+   wine buttons. A second, plain declaration before each line can't help,
+   since the later custom property always wins, so such a browser gets the
+   light half here instead, and Game night shows as Classic there. The later
+   themes set their colors outright and come after this, so they still win. */
+@supports not (color: light-dark(#000, #fff)) {
+    :root,
+    [data-theme] {
+        color-scheme: light;
+        --color-page: #fff;
+        --color-text: #212529;
+        --color-panel-text: #1f2937;
+        --color-text-secondary: #4b5563;
+        --color-text-muted: #6b7280;
+        --color-surface: #fff;
+        --color-surface-hover: #f5eded;
+        --color-border: #e5e0d6;
+        --color-divider: #eadfdf;
+        --color-accent: #5a1117;
+        --color-on-accent: #fff;
+        --color-focus: #b45309;
+        --color-notice-bg: #fef3c7;
+        --color-notice-text: #78350f;
+        --color-bar: #a8636a;
+        --color-backdrop: rgba(31, 8, 10, 0.55);
+        --key-edge: rgba(0, 0, 0, 0.35);
+        --key-black-off-board: var(--key-black);
+    }
+}
+
 /* Walnut is the 1970s family game set out in daylight: a walnut board on warm
-   paper, written in the wood's dark brown, with filled buttons in the board's
-   lighter grain. It is a light theme of its own, so it sets each color outright
+   paper, written in the wood's dark brown, with filled buttons in a darker cut
+   of the board's wood. It is a light theme of its own, so it sets each color outright
    rather than through light-dark(). Its board colors are under Board below. */
 [data-theme="walnut"] {
     color-scheme: light;
@@ -317,52 +350,92 @@ button {
        keeps 4.5:1 on the board color. */
     --board-error-text: #fca5a5;
     /* A ring around the black pegs on the board, code and key alike, for a
-       board too dark to show them without one. Other boards need none. */
+       board too dark to show them without one. Other boards need none. A
+       board that lights its black key pegs leaves them unringed. */
     --black-peg-rim: transparent;
-    /* The row numbers, quiet on the board, and the glow of a black key peg,
-       which only a board that lights its key pegs gives one. */
-    --row-number-color: rgba(255, 255, 255, 0.35);
+    --key-black-rim: var(--black-peg-rim);
+    /* A ring around the colored code pegs, for a board as bright as some of
+       them, and one around the empty holes, for holes as dark as the board. */
+    --peg-rim: transparent;
+    --peg-hole-rim: transparent;
+    /* The black key peg's fill on the board: flat, unless a ringed flat black
+       would read as an empty hole there. */
+    --key-black-on-board: var(--key-black);
+    /* An edge for the theme menu's swatch of the board, for a board as dark as
+       its page. */
+    --swatch-board-edge: transparent;
+    /* The row numbers, quieter than the pegs but at 4.5:1 on the board and on
+       the active row's lighter tint, and the glow of a black key peg, which
+       only a board that lights its key pegs gives one. */
+    --row-number-color: rgba(255, 255, 255, 0.6);
     --key-black-glow: transparent;
+    /* The coach's amber, for its warning and a contradicted row number, at
+       4.5:1 on the board, the active row and the warning's tint. */
+    --coach-text-color: #fcd34d;
+    /* A ring around the result banner, for a board whose color the banner's
+       green or red matches. */
+    --result-banner-edge: transparent;
 }
 
 /* Walnut's board is the wood itself, with a cream shield and holes bored dark
    into the grain. It comes after the shared board colors so that it wins. The
-   lighter wood needs a paler red for the error to keep 4.5:1. */
+   lighter wood needs paler text to keep 4.5:1: a paler red for the error,
+   brighter row numbers and a paler amber for the coach. The banner's green
+   is as light as the wood, so it is ringed in the shield's cream. */
 [data-theme="walnut"] {
     --board-color: #7a4e2a;
     --shield-color: #efe3c4;
     --shield-hole-color: #c9b48c;
     --peg-hole-color: #3a2312;
     --board-error-text: #fecaca;
+    --row-number-color: rgba(255, 255, 255, 0.85);
+    --coach-text-color: #feecb0;
+    --result-banner-edge: rgba(239, 227, 196, 0.6);
 }
 
 /* Black plastic's board is black, with a grey shield and holes blacker still.
    A black peg there has nothing to stand out against, so it wears a pale grey
-   rim, well over the 3:1 an edge needs against the holes and the pegs alike. */
+   rim, well over the 3:1 an edge needs against the holes and the pegs alike.
+   A flat black key peg in that rim looked like an empty hole, so it catches
+   the gloss the legend's peg has. The board is as dark as the page, so the
+   theme menu's swatch edges it in the shield's grey (5.8:1). Game.razor.css
+   rings revealed white and green pegs in black on the grey shield. */
 [data-theme="black-plastic"] {
     --board-color: #232428;
     --shield-color: #8e9196;
     --shield-hole-color: #6c6f74;
     --peg-hole-color: #08080a;
     --black-peg-rim: rgba(222, 224, 228, 0.55);
+    --key-black-on-board: radial-gradient(circle at 35% 30%, #6b6e74, var(--key-black) 65%);
+    --swatch-board-edge: #8e9196;
 }
 
 /* Travel's board is bright purple plastic with a white shield and holes in a
-   deep violet. On the purple the wine board's error red falls short of 4.5:1,
-   so it takes Walnut's paler red. */
+   deep violet. The purple is as light as Walnut's wood, so it takes Walnut's
+   paler text and ringed banner, the ring in the shield's white. It is also as
+   light as the blue and red pegs, and lighter than a black one, so every peg
+   on it wears a white rim at 3:1 or more against the board and the active row;
+   without it the blue all but vanishes for a deuteranope. */
 [data-theme="travel"] {
     --board-color: #6d28d9;
     --shield-color: #fff;
     --shield-hole-color: #ddd0fb;
     --peg-hole-color: #2e1065;
     --board-error-text: #fecaca;
+    --row-number-color: rgba(255, 255, 255, 0.85);
+    --coach-text-color: #feecb0;
+    --result-banner-edge: rgba(255, 255, 255, 0.6);
+    --peg-rim: rgba(255, 255, 255, 0.65);
+    --black-peg-rim: rgba(255, 255, 255, 0.65);
 }
 
 /* Electronic's board is the bezel: black, with the code behind a smoked red
    window and holes as black as the bezel's own shadows, so black pegs wear
    Black plastic's pale rim. The row numbers are lit in the display's red,
-   the black key pegs glow red, and the empty key holes are a faint grey,
-   since the shared dark dot vanishes on black. The key peg colors are
+   brightened to keep 4.5:1 on the active row, and the black key pegs glow
+   red, without the grey rim, which is for black pegs. The holes, code and
+   key alike, are ringed or dotted in a grey at 3:1 against the bezel and the
+   active row, since black holes vanish on black. The key peg colors are
    declared on :root under Peg colors, so they are overridden here, after it. */
 [data-theme="electronic"] {
     --key-black: #ef2a1f;
@@ -371,9 +444,11 @@ button {
     --shield-hole-color: #1a0505;
     --peg-hole-color: #000;
     --black-peg-rim: rgba(222, 224, 228, 0.5);
-    --row-number-color: #ff3b30;
+    --row-number-color: #ff6b61;
     --key-black-glow: rgba(255, 59, 48, 0.85);
-    --key-empty: rgba(255, 255, 255, 0.12);
+    --key-black-rim: transparent;
+    --peg-hole-rim: rgba(255, 255, 255, 0.35);
+    --key-empty: rgba(255, 255, 255, 0.35);
 }
 
 /* High contrast's board is pure black with a white shield, white row numbers
@@ -414,9 +489,12 @@ button {
     color: red;
 }
 
+/* Light yellow in every theme, so its text is set dark here rather than
+   inherited from a dark theme's light text (about 1.5:1). */
 #blazor-error-ui {
     color-scheme: light only;
     background: lightyellow;
+    color: #212529;
     bottom: 0;
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     box-sizing: border-box;

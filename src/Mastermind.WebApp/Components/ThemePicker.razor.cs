@@ -53,7 +53,10 @@ public partial class ThemePicker
         }
 
         var theme = Themes.FirstOrDefault(t => t.Id == id);
-        if (theme is null || theme == _current) return;
+        if (theme is null) return;
+
+        CurrentTheme.Set(theme.Id);
+        if (theme == _current) return;
 
         // Read through JS after the first render, which Blazor does not re-render for.
         _current = theme;
@@ -121,6 +124,7 @@ public partial class ThemePicker
     private async Task ChooseAsync(Theme theme)
     {
         _current = theme;
+        CurrentTheme.Set(theme.Id);
         Close(FocusTarget.Button);
 
         try

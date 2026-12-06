@@ -8,19 +8,62 @@ using Mastermind.Core;
 using Mastermind.WebApp.Components;
 using Mastermind.WebApp.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Mastermind.WebApp.UnitTests;
 
 public class HelpDialogTests : BunitContext
 {
+    private readonly CurrentTheme _currentTheme = new();
+
     public HelpDialogTests()
     {
         JSInterop.SetupVoid("mastermindDialog.showModal", _ => true);
+        Services.AddSingleton(_currentTheme);
     }
 
     private IRenderedComponent<HelpDialog> RenderFor(GameMode mode, bool dailyAvailable = true) =>
         Render<HelpDialog>(parameters => parameters.Add(help => help.Mode, mode).Add(help => help.DailyAvailable, dailyAvailable));
+
+    // Electronic's black key pegs are red lights, so help calls them what the player sees.
+    [Fact]
+    public void Should_CallTheBlackKeyPegsRed_When_TheThemeLightsThem()
+    {
+        _currentTheme.Set("electronic");
+
+        var cut = RenderFor(GameMode.FreePlay);
+
+        cut.Find(".help-keys li").TextContent.Should().StartWith(" A red key peg: right color, right place.");
+        cut.Find(".help-rules").TextContent.Should().Contain("Four red key pegs crack the code.").And.NotContain("black");
+        cut.Find(".help-example-keys").GetAttribute("aria-label").Should().Be("1 red and 2 white key pegs");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("classic")]
+    [InlineData("high-contrast")]
+    public void Should_CallTheBlackKeyPegsBlack_When_TheThemeDrawsThemBlack(string? theme)
+    {
+        if (theme is not null) _currentTheme.Set(theme);
+
+        var cut = RenderFor(GameMode.FreePlay);
+
+        cut.Find(".help-keys li").TextContent.Should().StartWith(" A black key peg: right color, right place.");
+        cut.Find(".help-rules").TextContent.Should().Contain("Four black key pegs crack the code.").And.NotContain(" red key peg");
+        cut.Find(".help-example-keys").GetAttribute("aria-label").Should().Be("1 black and 2 white key pegs");
+    }
+
+    // The theme menu reads the theme after the page first draws, and the player can change it.
+    [Fact]
+    public void Should_RewordTheKeyPegs_When_TheThemeChanges()
+    {
+        var cut = RenderFor(GameMode.FreePlay);
+
+        _currentTheme.Set("electronic");
+
+        cut.WaitForAssertion(() => cut.Find(".help-example-keys").GetAttribute("aria-label").Should().Be("1 red and 2 white key pegs"));
+    }
 
     // Before the first puzzle the page offers no Daily button, so help doesn't explain one.
     [Fact]

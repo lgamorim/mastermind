@@ -41,6 +41,8 @@ public class GameTests : BunitContext
         Zone = TimeZoneInfo.Utc,
     };
 
+    private readonly CurrentTheme _currentTheme = new();
+
     public GameTests()
     {
         var secretCodeGenerator = Substitute.For<ISecretCodeGenerator>();
@@ -50,6 +52,7 @@ public class GameTests : BunitContext
         Services.AddSingleton<IWebAssemblyHostEnvironment>(_hostEnvironment);
         Services.AddSingleton<GameStorage>();
         Services.AddSingleton<TimeProvider>(_clock);
+        Services.AddSingleton(_currentTheme);
 
         // Loose: unplanned localStorage calls succeed with defaults, so getItem
         // finds no save and setItem is accepted. Persistence tests set up the
@@ -1029,16 +1032,18 @@ public class GameTests : BunitContext
     }
 
     [Fact]
-    public void Should_NameWhatTheCoachButtonCounts_When_ItIsSwitchedOn()
+    public void Should_DescribeWhatTheCoachButtonCounts_When_ItIsSwitchedOn()
     {
         var cut = Render<Game>();
         cut.Find(".btn-new-game").Click();
 
         cut.Find(".coach-toggle").Click();
 
-        // A bare number would leave screen-reader users and anyone hovering guessing what it counts.
+        // A bare number would leave screen-reader users and anyone hovering guessing what it
+        // counts. The name stays Coach, so it doesn't change with every count.
         var coach = cut.Find(".coach-toggle");
-        coach.GetAttribute("aria-label").Should().Be("Coach: 1,296 codes are possible.");
+        coach.GetAttribute("aria-label").Should().Be("Coach");
+        cut.Find($"#{coach.GetAttribute("aria-describedby")}").TextContent.Should().Be("1,296 codes are possible.");
         coach.GetAttribute("title").Should().Be("1,296 codes are possible.");
     }
 
@@ -1055,7 +1060,8 @@ public class GameTests : BunitContext
 
         var coach = cut.Find(".coach-toggle");
         coach.TextContent.Trim().Should().Be("500");
-        coach.GetAttribute("aria-label").Should().Be("Coach: 500 codes still fit the feedback.");
+        coach.GetAttribute("aria-label").Should().Be("Coach");
+        cut.Find($"#{coach.GetAttribute("aria-describedby")}").TextContent.Should().Be("500 codes still fit the feedback.");
     }
 
     [Fact]
@@ -1104,7 +1110,206 @@ public class GameTests : BunitContext
         coach.GetAttribute("aria-pressed").Should().Be("false");
         coach.TextContent.Trim().Should().Be("Coach");
         coach.GetAttribute("aria-label").Should().Be("Coach");
+        coach.HasAttribute("aria-describedby").Should().BeFalse();
         cut.FindAll(".coach").Should().BeEmpty();
+    }
+
+    // On the page before the coach is switched on, so its first count is read out too: a
+    // live region added already filled goes unread.
+    [Fact]
+    public void Should_KeepTheCoachsLiveRegionOnThePage_When_TheCoachIsOff()
+    {
+        var cut = Render<Game>();
+
+        var region = cut.Find(".coach-area");
+        region.GetAttribute("role").Should().Be("status");
+        region.TextContent.Trim().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_FillTheCoachsLiveRegion_When_TheCoachIsSwitchedOn()
+    {
+        var cut = Render<Game>();
+
+        cut.Find(".coach-toggle").Click();
+
+        cut.Find(".coach-area .coach-count").TextContent.Should().Be("1,296 codes are possible.");
+    }
+
+    // On the page from the start, for the same reason as the coach's.
+    [Fact]
+    public void Should_HaveAnEmptyLiveRegionReady_When_ThePageRenders()
+    {
+        var cut = Render<Game>();
+
+        var announcer = cut.Find(".announcer");
+        announcer.GetAttribute("role").Should().Be("status");
+        announcer.TextContent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_AnnounceTheGuessAndItsFeedback_When_AGuessIsSubmitted()
+    {
+        // Secret is Red Blue Yellow Green: the first Red is in place, and one Blue is in the code elsewhere.
+        var cut = Render<Game>();
+
+        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Blue, CodePeg.Blue]);
+
+        cut.Find(".announcer").TextContent.Should().Be("Guess 1: Red, Red, Blue, Blue. 1 black key peg and 1 white key peg.");
+    }
+
+    [Fact]
+    public void Should_AnnounceTheResultAfterTheGuess_When_TheGuessEndsTheGame()
+    {
+        var cut = Render<Game>();
+
+        PlayGuess(cut, SecretCode);
+
+        cut.Find(".announcer").TextContent.Should().Be("Guess 1: Red, Blue, Yellow, Green. 4 black key pegs. You cracked the code in 1 guess!");
+    }
+
+    // Otherwise the same first guess in the next game would leave the region unchanged, and unread.
+    [Fact]
+    public void Should_ClearTheAnnouncement_When_ANewGameStarts()
+    {
+        var cut = Render<Game>();
+        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Blue, CodePeg.Blue]);
+
+        cut.Find(".btn-new-game").Click();
+
+        cut.Find(".announcer").TextContent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_AnnounceRedKeyPegs_When_TheThemeIsElectronic()
+    {
+        _currentTheme.Set("electronic");
+        var cut = Render<Game>();
+
+        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Blue, CodePeg.Blue]);
+
+        cut.Find(".announcer").TextContent.Should().Contain("1 red key peg");
+    }
+
+    [Fact]
+    public void Should_DescribeEachPlayedRowInWords_When_AScreenReaderReachesIt()
+    {
+        var cut = Render<Game>();
+
+        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Blue, CodePeg.Blue]);
+
+        var report = cut.Find(".board-row.played .row-report");
+        report.TextContent.Should().Be("Red, Red, Blue, Blue. 1 black key peg and 1 white key peg.");
+        report.ClassList.Should().Contain("visually-hidden");
+    }
+
+    // The theme menu sets the theme outside the page's event handlers.
+    [Fact]
+    public async Task Should_RewordThePlayedRows_When_TheThemeTurnsElectronic()
+    {
+        var cut = Render<Game>();
+        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Blue, CodePeg.Blue]);
+
+        await cut.InvokeAsync(() => _currentTheme.Set("electronic"));
+
+        cut.WaitForAssertion(() => cut.Find(".row-report").TextContent.Should().Contain("1 red key peg"));
+    }
+
+    [Fact]
+    public void Should_KeepTheSecretOutOfThePage_When_TheGameIsInProgress()
+    {
+        var cut = Render<Game>();
+
+        PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
+
+        cut.Find(".shield").TextContent.Trim().Should().BeEmpty();
+        cut.FindAll(".shield .peg-letter").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_NameTheSecretCodeInWords_When_ItIsRevealed()
+    {
+        var cut = Render<Game>();
+
+        PlayGuess(cut, SecretCode);
+
+        var report = cut.Find(".shield .shield-report");
+        report.TextContent.Should().Be("Secret code: Red, Blue, Yellow, Green.");
+        report.ClassList.Should().Contain("visually-hidden");
+    }
+
+    // Submit is disabled once the row is cleared, which would otherwise drop focus to the page.
+    [Fact]
+    public void Should_MoveFocusToTheNextRowsFirstHole_When_AGuessIsSubmitted()
+    {
+        var cut = Render<Game>();
+
+        PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
+
+        var focused = JSInterop.VerifyFocusAsyncInvoke().Arguments[0].Should().BeOfType<ElementReference>().Subject;
+        var firstHole = cut.FindAll(".board-row")[1].QuerySelector(".drop-zone");
+        focused.Id.Should().NotBeNullOrEmpty().And.Be(firstHole?.GetAttribute("blazor:elementReference"));
+    }
+
+    // The board's controls are gone once the game ends.
+    [Fact]
+    public void Should_MoveFocusToTheResult_When_TheGuessEndsTheGame()
+    {
+        var cut = Render<Game>();
+
+        PlayGuess(cut, SecretCode);
+
+        var banner = cut.Find(".result-banner");
+        banner.GetAttribute("tabindex").Should().Be("-1");
+        var focused = JSInterop.VerifyFocusAsyncInvoke().Arguments[0].Should().BeOfType<ElementReference>().Subject;
+        focused.Id.Should().NotBeNullOrEmpty().And.Be(banner.GetAttribute("blazor:elementReference"));
+    }
+
+    [Fact]
+    public void Should_LeaveFocusAlone_When_TheGuessIsTurnedAway()
+    {
+        var cut = Render<Game>();
+        cut.FindAll(".palette-peg")[0].DragStart();
+        cut.FindAll(".drop-zone")[0].Drop();
+
+        cut.Find(".btn-submit").Click();
+
+        JSInterop.Invocations.Should().NotContain(call => call.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Should_AnnounceTheShareOutcome_When_ShareIsClicked()
+    {
+        JSInterop.SetupVoid("navigator.clipboard.writeText", _ => true).SetVoidResult();
+        var cut = RenderAndOpenTheDailyPuzzle();
+        PlayGuess(cut, DailyPuzzle.SecretCodeFor(Today));
+
+        cut.Find(".btn-share").Click();
+
+        cut.Find(".announcer").TextContent.Should().Be("Copied to your clipboard.");
+        cut.Find(".share-status").HasAttribute("role").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Should_AnnounceTheNewPuzzle_When_MidnightPassesWithTheDailyOpen()
+    {
+        var cut = RenderAndOpenTheDailyPuzzle();
+
+        _clock.MoveTo(new DateTimeOffset(2026, 11, 4, 0, 0, 1, TimeSpan.Zero));
+
+        cut.WaitForAssertion(() => cut.Find(".announcer").TextContent.Should().Be("A new puzzle is out: Daily #10. Choose it above when you're ready."));
+        cut.Find(".daily-new").HasAttribute("role").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Should_AnnounceNothing_When_MidnightPassesInFreePlay()
+    {
+        var cut = Render<Game>();
+
+        _clock.MoveTo(new DateTimeOffset(2026, 11, 4, 0, 0, 1, TimeSpan.Zero));
+
+        cut.WaitForAssertion(() => cut.Find(".mode-daily").GetAttribute("aria-label").Should().Be("Daily #10"));
+        cut.Find(".announcer").TextContent.Should().BeEmpty();
     }
 
     // Play is enabled once every save has loaded.

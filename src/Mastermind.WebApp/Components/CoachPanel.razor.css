@@ -9,7 +9,7 @@
     padding: 8px 12px;
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.08);
-    color: #fcd34d;
+    color: var(--coach-text-color);
     font-size: 0.8125rem;
     font-weight: 600;
     text-align: center;
