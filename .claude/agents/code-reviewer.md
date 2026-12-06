@@ -17,7 +17,9 @@ assumptions.
    plus the handoff summary or PR description stating intent, tests added, and
    deliberate rule deviations.
 2. Judge the change only against the rule modules this repo imports from its
-   `CLAUDE.md` and any path-scoped rules matching the touched files. Do not
+   `CLAUDE.md`, each rule file in its `.claude/rules/project/` that has no
+   `paths:` frontmatter, and any path-scoped rules matching the touched
+   files. Do not
    invent conventions; "not how I would have written it" is not a finding
    unless a rule says so.
 3. Report findings as a structured list: for each, the specific rule violated,
