@@ -6,13 +6,14 @@
    one), so the page opens in the right colors; this shows which theme is on and
    lets the player choose another. It is a menu button: the button opens the list
    of themes, the arrow keys, Home and End move through it, Enter or Space
-   chooses, and Escape, Tab or a click outside closes it unchanged. *@
+   chooses, and Escape, Tab or a click outside closes it unchanged. theme.js
+   cancels the browser's own action for those keys, and only those. *@
 <div class="theme-picker">
     <button type="button" class="theme-picker-button" aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" aria-controls="@(_open ? MenuId : null)" @ref="_button" @onclick="ToggleMenu">Theme: @_current.Name<span class="theme-picker-chevron" aria-hidden="true"></span></button>
     @if (_open)
     {
         <div class="theme-picker-backdrop" @onclick="CloseFromOutside"></div>
-        <ul id="@MenuId" class="theme-menu" role="menu" aria-label="Theme" @onkeydown="OnMenuKeyDownAsync" @onkeydown:preventDefault>
+        <ul id="@MenuId" class="theme-menu" role="menu" aria-label="Theme" @onkeydown="OnMenuKeyDownAsync">
             @for (var i = 0; i < Themes.Length; i++)
             {
                 var index = i;

@@ -20,6 +20,7 @@ body {
     color: var(--color-text);
     background-color: var(--color-page);
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
 }
 
 h1,
@@ -29,6 +30,32 @@ h3 {
     margin-bottom: 0.5rem;
     font-weight: 500;
     line-height: 1.2;
+}
+
+h1 {
+    font-size: calc(1.375rem + 1.5vw);
+}
+
+h2 {
+    font-size: calc(1.325rem + 0.9vw);
+}
+
+h3 {
+    font-size: calc(1.3rem + 0.6vw);
+}
+
+@media (min-width: 1200px) {
+    h1 {
+        font-size: 2.5rem;
+    }
+
+    h2 {
+        font-size: 2rem;
+    }
+
+    h3 {
+        font-size: 1.75rem;
+    }
 }
 
 p,
@@ -54,6 +81,19 @@ button {
     font-size: inherit;
     line-height: inherit;
     text-transform: none;
+}
+
+/* Text for screen readers only: out of sight, but still read. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 /* The stats panel collapses through the hidden attribute; keep it winning over
@@ -506,6 +546,12 @@ button {
     z-index: 1000;
 }
 
+    /* Reboot's link blue, one shade darker so it reads at 4.5:1 on the yellow,
+       and the same once visited. */
+    #blazor-error-ui .reload {
+        color: #0a58ca;
+    }
+
     #blazor-error-ui .dismiss {
         cursor: pointer;
         position: absolute;
@@ -559,13 +605,4 @@ button {
 
 code {
     color: #c02d76;
-}
-
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
-}
-
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
 }

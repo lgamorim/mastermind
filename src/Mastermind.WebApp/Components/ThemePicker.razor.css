@@ -20,8 +20,17 @@
     cursor: pointer;
 }
 
-.theme-picker-button:hover {
-    text-decoration: underline;
+/* Above the backdrop, so a click on the button while the menu is open reaches
+   the button and closes the menu from there. */
+.theme-picker-button[aria-expanded="true"] {
+    position: relative;
+    z-index: 12;
+}
+
+@media (hover: hover) {
+    .theme-picker-button:hover {
+        text-decoration: underline;
+    }
 }
 
 .theme-picker-button:focus-visible {
@@ -43,6 +52,14 @@
     position: fixed;
     inset: 0;
     z-index: 10;
+}
+
+/* iOS Safari sends a tap's click only to an element that looks clickable, which
+   a plain div does not, unless it carries a pointer cursor. */
+@media (hover: none) {
+    .theme-picker-backdrop {
+        cursor: pointer;
+    }
 }
 
 .theme-menu {
@@ -77,8 +94,10 @@
     cursor: pointer;
 }
 
-.theme-menu-item:hover {
-    background: var(--color-surface-hover);
+@media (hover: hover) {
+    .theme-menu-item:hover {
+        background: var(--color-surface-hover);
+    }
 }
 
 .theme-menu-item:focus-visible {

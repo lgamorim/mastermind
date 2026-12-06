@@ -13,9 +13,11 @@
     cursor: pointer;
 }
 
-.btn-help:hover {
-    background: var(--color-accent-strong);
-    color: var(--color-on-accent);
+@media (hover: hover) {
+    .btn-help:hover {
+        background: var(--color-accent-strong);
+        color: var(--color-on-accent);
+    }
 }
 
 .btn-help:focus-visible,
@@ -29,6 +31,8 @@
 .help {
     width: min(26rem, calc(100vw - 2rem));
     max-height: calc(100vh - 2rem);
+    /* The viewport between a phone's toolbars, where the browser has dvh. */
+    max-height: calc(100dvh - 2rem);
     padding: 0;
     border: none;
     border-radius: 14px;
@@ -80,8 +84,10 @@
     cursor: pointer;
 }
 
-.help-close:hover {
-    background: var(--color-surface-hover);
+@media (hover: hover) {
+    .help-close:hover {
+        background: var(--color-surface-hover);
+    }
 }
 
 .help section {

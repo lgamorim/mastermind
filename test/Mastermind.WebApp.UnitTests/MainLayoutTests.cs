@@ -12,7 +12,8 @@ public class MainLayoutTests : BunitContext
 {
     public MainLayoutTests()
     {
-        JSInterop.Setup<string?>("mastermindTheme.get").SetResult("classic");
+        JSInterop.Setup<string?>("mastermindTheme.current").SetResult("classic");
+        JSInterop.SetupVoid("mastermindTheme.watch", _ => true).SetVoidResult();
         Services.AddSingleton(new CurrentTheme());
     }
 

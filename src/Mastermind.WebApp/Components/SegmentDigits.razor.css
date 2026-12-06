@@ -7,8 +7,11 @@
     justify-content: flex-end;
 }
 
+/* Middle-aligned: on the baseline, the digits sat a few pixels above the
+   row's center. */
 [data-theme="electronic"] .segment-digits {
     display: inline-flex;
+    vertical-align: middle;
     filter: drop-shadow(0 0 1.5px currentColor);
 }
 

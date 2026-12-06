@@ -33,6 +33,17 @@ public class SegmentDigitsTests : BunitContext
         LitSegments(cut.Find(".segment-digit")).Should().Be(lit);
     }
 
+    // An SVG with no size of its own fills its container, so without the stylesheet
+    // (an old copy cached, say) each digit would cover the board.
+    [Fact]
+    public void Should_GiveEachDigitASizeOfItsOwn_When_Rendered()
+    {
+        var cut = RenderWith(10);
+
+        cut.FindAll(".segment-digit").Select(digit => (digit.GetAttribute("width"), digit.GetAttribute("height")))
+            .Should().Equal(("7", "12"), ("7", "12"));
+    }
+
     [Fact]
     public void Should_DrawEverySegmentOfEachDigit_When_Rendered()
     {

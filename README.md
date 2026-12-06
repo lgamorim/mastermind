@@ -1,8 +1,9 @@
 # Mastermind
 
+<!-- The .NET badge's version, in its text and its alt text, follows TargetFramework in Directory.Build.props: change them together. -->
 [![CI](https://github.com/lgamorim/mastermind/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/lgamorim/mastermind/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET 10.0](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 
 _My implementation in .NET/C# of the Mastermind board game._
 
@@ -42,7 +43,7 @@ dotnet run --project src/Mastermind.WebApp
 Then open the printed localhost URL in your browser.
 
 1. The board opens ready to play: the Code Maker has already locked in a secret code behind the shield at the top. Click **New Game** at any time to start over with a new code.
-2. **Drag** a colored peg from the palette at the bottom and **drop** it onto one of the four peg holes in the active row. Click a filled hole to clear it.
+2. Fill the four peg holes in the active row with colored pegs from the palette at the bottom: **drag** a peg onto a hole, or **tap** (or click) a color and then each hole it goes in. The color stays picked until you tap it again, so filling a row takes one tap per hole. With no color picked, tapping a filled hole clears it.
 3. Once all four holes are filled, click **Submit** to lock in your guess.
 4. The Code Maker responds with key pegs (black and white dots) on the right side of the row. Use that feedback to refine your next guess.
 5. Keep guessing until you crack the code or exhaust all 10 attempts. If you run out, the secret code is revealed.
@@ -59,7 +60,7 @@ The web version runs in current browsers: Chrome and Edge 123 or later, Firefox 
 
 #### Daily puzzle (web app)
 
-Switch from **Free play** to **Daily** above the board to play the day's puzzle: the same secret code for everyone on the same calendar date, with a new one at your local midnight. Each day's puzzle can be played once, so there's no **New Game** on the daily board. The puzzles are numbered from the first one; hover over **Daily** to see today's number, which also heads its result and share text. Your progress is saved separately, so you can switch back to your free-play game at any time and return. When it ends, **Share result** copies a spoiler-free summary built only from the feedback, ready to paste into a chat:
+Switch from **Free play** to **Daily** above the board to play the day's puzzle: the same secret code for everyone on the same calendar date, with a new one at your local midnight. Each day's puzzle can be played once, so there's no **New Game** on the daily board. The puzzles are numbered from the first one. Today's number shows when you hover over **Daily**, and screen readers announce it with the button. Once the puzzle ends, the number heads the result and the share text, so on a touch screen that's where you first see it. Your progress is saved separately, so you can switch back to your free-play game at any time and return. When it ends, **Share result** copies a spoiler-free summary built only from the feedback, ready to paste into a chat:
 
 ```
 Mastermind Daily #12 4/10
@@ -77,11 +78,11 @@ If the browser doesn't allow copying, the text is shown for you to copy yourself
 
 #### Evil Mastermind (web app)
 
-Switch to **Evil** above the board to play against a Code Maker that never commits to a code. It keeps every code that fits its answers so far and answers each guess in whichever way keeps the most of them, so you win only by narrowing the field to a single code and then guessing it. Its feedback never contradicts itself. If it gets away, the shield shows the code it settled on, which fits every answer it gave. **New Game**, or **Try again** once the game ends, starts a new evil game and never counts against your free-play game. Your evil game is saved separately, and evil games don't count toward your statistics. Tick **Coach** to watch how many codes it still has to hide behind.
+Switch to **Evil** above the board to play against a Code Maker that never commits to a code. It keeps every code that fits its answers so far and answers each guess in whichever way keeps the most of them, so you win only by narrowing the field to a single code and then guessing it. Its feedback never contradicts itself. If it gets away, the shield shows the code it settled on, which fits every answer it gave. **New Game**, or **Try again** once the game ends, starts a new evil game and never counts against your free-play game. Your evil game is saved separately, and evil games don't count toward your statistics. Switch on **Coach** to watch its button count down the codes it still has to hide behind.
 
 #### Coach (web app)
 
-Tick **Coach** above the board for feedback on your deduction. A line under the board says how many of the 1,296 possible codes still fit the feedback so far. If a guess could not have been the code, given what earlier feedback proved, the coach says which earlier guess it contradicts and marks the row's number in amber. The coach never reveals which codes remain, and coached games count toward your statistics. The browser remembers whether you left the coach on.
+Click **Coach** above the board for feedback on your deduction. The button then shows how many of the 1,296 possible codes still fit the feedback so far; hover over it for a reminder of what the number counts. If a guess could not have been the code, given what earlier feedback proved, the coach says under the board which earlier guess it contradicts and marks the row's number in amber. The coach never reveals which codes remain, and coached games count toward your statistics. The browser remembers whether you left the coach on.
 
 #### Debug mode (web app)
 

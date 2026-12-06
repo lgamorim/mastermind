@@ -7,7 +7,7 @@
     @foreach (var figure in Value.ToString(CultureInfo.InvariantCulture))
     {
         var lit = LitSegments[figure - '0'];
-        <svg class="segment-digit" viewBox="0 0 10 18" focusable="false">
+        <svg class="segment-digit" width="7" height="12" viewBox="0 0 10 18" focusable="false">
             @foreach (var segment in Segments)
             {
                 <rect data-segment="@segment.Name" class="@(lit.Contains(segment.Name) ? "lit" : "unlit")"
