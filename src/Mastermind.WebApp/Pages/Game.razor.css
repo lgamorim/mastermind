@@ -255,6 +255,12 @@
     }
 }
 
+/* Keeps its grid cell while out of use, so the mode buttons don't move up beside the
+   title; invisible, it is also out of the tab order and hidden from screen readers. */
+.btn-new-game--away {
+    visibility: hidden;
+}
+
 .btn-new-game:hover {
     background: var(--color-accent-strong-hover);
 }

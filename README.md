@@ -49,7 +49,7 @@ Then open the printed localhost URL in your browser.
 
 Click **?** beside **Coach** for a short guide in the game itself: the rules with a worked example of the feedback, the mode on screen (any other mode is a click away), and the coach.
 
-Your game is saved in the browser after every guess, so reloading the page or coming back later picks it up where you left off. Pegs placed but not yet submitted are not saved. **New Game** replaces the saved game.
+Your game is saved in the browser after every guess, so reloading the page or coming back later picks it up where you left off. Pegs placed but not yet submitted are not saved. **New Game** replaces the saved game. If the browser won't store anything, for example in some private windows or when its storage is full, you can still play, but the game isn't saved. Tabs open on the game share one saved game and one set of statistics. A move in one tab shows up in the others.
 
 Below the board, **Statistics** tracks your games in the same browser: games played, win rate, your current and best winning streaks, and a chart of how many guesses each win took. Starting a new game while one with guesses is still in progress counts as a loss. Games played in debug mode are not counted. Use **Hide statistics** under the board to collapse the panel, and **Show statistics** to bring it back.
 
@@ -57,7 +57,7 @@ The page opens in **Classic** (light) or **Game night** (dark) to match your dev
 
 #### Daily puzzle (web app)
 
-Switch from **Free play** to **Daily** above the board to play the day's puzzle: the same secret code for everyone on the same calendar date, with a new one at your local midnight. Each day's puzzle can be played once. The puzzles are numbered from the first one; hover over **Daily** to see today's number, which also heads its result and share text. Your progress is saved separately, so you can switch back to your free-play game at any time and return. When it ends, **Share result** copies a spoiler-free summary built only from the feedback, ready to paste into a chat:
+Switch from **Free play** to **Daily** above the board to play the day's puzzle: the same secret code for everyone on the same calendar date, with a new one at your local midnight. Each day's puzzle can be played once, so there's no **New Game** on the daily board. The puzzles are numbered from the first one; hover over **Daily** to see today's number, which also heads its result and share text. Your progress is saved separately, so you can switch back to your free-play game at any time and return. When it ends, **Share result** copies a spoiler-free summary built only from the feedback, ready to paste into a chat:
 
 ```
 Mastermind Daily #12 4/10
@@ -75,11 +75,11 @@ If the browser doesn't allow copying, the text is shown for you to copy yourself
 
 #### Evil Mastermind (web app)
 
-Switch to **Evil** above the board to play against a Code Maker that never commits to a code. It keeps every code that fits its answers so far and answers each guess in whichever way keeps the most of them, so you win only by narrowing the field to a single code and then guessing it. Its feedback never contradicts itself. If it gets away, the shield shows the code it settled on, which fits every answer it gave. **Try again** starts a new evil game. Your evil game is saved separately, and evil games don't count toward your statistics. Tick **Coach** to watch how many codes it still has to hide behind.
+Switch to **Evil** above the board to play against a Code Maker that never commits to a code. It keeps every code that fits its answers so far and answers each guess in whichever way keeps the most of them, so you win only by narrowing the field to a single code and then guessing it. Its feedback never contradicts itself. If it gets away, the shield shows the code it settled on, which fits every answer it gave. **New Game**, or **Try again** once the game ends, starts a new evil game and never counts against your free-play game. Your evil game is saved separately, and evil games don't count toward your statistics. Tick **Coach** to watch how many codes it still has to hide behind.
 
 #### Coach (web app)
 
-Tick **Coach** above the board for feedback on your deduction. A line under the board says how many of the 1,296 possible codes still fit the feedback so far. If a guess could not have been the code, given what earlier feedback proved, the coach says which earlier guess it contradicts and marks the row's number in amber. The coach never reveals which codes remain, and coached games count toward your statistics.
+Tick **Coach** above the board for feedback on your deduction. A line under the board says how many of the 1,296 possible codes still fit the feedback so far. If a guess could not have been the code, given what earlier feedback proved, the coach says which earlier guess it contradicts and marks the row's number in amber. The coach never reveals which codes remain, and coached games count toward your statistics. The browser remembers whether you left the coach on.
 
 #### Debug mode (web app)
 
@@ -89,7 +89,7 @@ To play with the secret code visible behind the shield, add `?debug=true` to the
 http://localhost:5012/?debug=true
 ```
 
-Debug mode applies to games started after the page loads with it. A game you were already playing, including one restored from a previous visit, keeps the code hidden or shown as it was when it began. To see the code, click **New Game** for a fresh free-play game. The Evil Code Maker never shows a code up front, because it has none.
+Debug mode applies to games started after the page loads with it. A game you were already playing, including one restored from a previous visit, keeps the code hidden or shown as it was when it began. To see the code, switch to **Free play** and click **New Game** for a fresh game. The Evil Code Maker never shows a code up front, because it has none.
 
 Debug mode only works in a development build, which `dotnet run` gives you. The [online version](https://lgamorim.github.io/mastermind/) is built with `dotnet publish`, which makes it a production build, and it ignores debug mode.
 

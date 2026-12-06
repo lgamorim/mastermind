@@ -640,54 +640,176 @@ public class GameStateServiceTests
         gameStateService.History.Should().ContainSingle();
     }
 
+    // What storage holds may have been written by another tab: it replaces the game kept, and
+    // the board is to be redrawn only when the game on screen changed.
     [Fact]
-    public void Should_AllowRestoringTheFreePlayGame_When_ThereIsNone()
-    {
-        var gameStateService = CreateGameStateService();
-
-        gameStateService.CanRestoreFreePlay.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Should_AllowRestoringTheFreePlayGame_When_OnlyTheUntouchedFirstGameIsOpen()
+    public void Should_ReplaceTheGameOnScreen_When_StorageHoldsADifferentOne()
     {
         var gameStateService = CreateGameStateService();
         gameStateService.OpenFirstGame();
 
-        gameStateService.CanRestoreFreePlay.Should().BeTrue();
+        var replaced = gameStateService.ApplyStored(new StoredState(Game: new SavedGame(SecretCode, [NoGuess], RevealSecretFromStart: false)), Today);
+
+        replaced.Should().BeTrue();
+        gameStateService.History.Should().ContainSingle();
+    }
+
+    // Same guesses, so only the secret code or the debug flag tells the games apart.
+    [Fact]
+    public void Should_ReplaceTheGameOnScreen_When_TheStoredOneHasAnotherSecretCode()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartNewGame();
+        CodePeg[] otherCode = [CodePeg.Green, CodePeg.Yellow, CodePeg.Blue, CodePeg.Red];
+
+        var replaced = gameStateService.ApplyStored(new StoredState(Game: new SavedGame(otherCode, [], RevealSecretFromStart: false)), Today);
+
+        replaced.Should().BeTrue();
+        gameStateService.CreateSavedGame().Should().BeOfType<SavedGame>().Which.SecretCode.Should().Equal(otherCode);
     }
 
     [Fact]
-    public void Should_RefuseRestoringTheFreePlayGame_When_TheFirstGameHasAGuess()
+    public void Should_ReplaceTheGameOnScreen_When_TheStoredOneHasAnotherDebugFlag()
     {
         var gameStateService = CreateGameStateService();
-        gameStateService.OpenFirstGame();
-
-        gameStateService.TrySubmitGuess(NoGuess, out _, out _);
-
-        gameStateService.CanRestoreFreePlay.Should().BeFalse();
-    }
-
-    [Fact]
-    public void Should_RefuseRestoringTheFreePlayGame_When_ThePlayerStartedANewGame()
-    {
-        var gameStateService = CreateGameStateService();
-        gameStateService.OpenFirstGame();
-
         gameStateService.StartNewGame();
 
-        gameStateService.CanRestoreFreePlay.Should().BeFalse();
+        var replaced = gameStateService.ApplyStored(new StoredState(Game: new SavedGame(SecretCode, [], RevealSecretFromStart: true)), Today);
+
+        replaced.Should().BeTrue();
+        gameStateService.CreateSavedGame().Should().BeOfType<SavedGame>().Which.RevealSecretFromStart.Should().BeTrue();
     }
 
     [Fact]
-    public void Should_RefuseRestoringTheFreePlayGame_When_OneWasAlreadyRestored()
+    public void Should_KeepTheGameOnScreen_When_StorageHoldsTheSameOne()
     {
         var gameStateService = CreateGameStateService();
-        gameStateService.OpenFirstGame();
+        gameStateService.StartNewGame();
+        gameStateService.TrySubmitGuess(NoGuess, out _, out _);
 
-        gameStateService.TryRestore(new SavedGame(SecretCode, [], RevealSecretFromStart: false));
+        var replaced = gameStateService.ApplyStored(new StoredState(Game: gameStateService.CreateSavedGame()), Today);
 
-        gameStateService.CanRestoreFreePlay.Should().BeFalse();
+        replaced.Should().BeFalse();
+        gameStateService.History.Should().ContainSingle();
+    }
+
+    // A tab whose own save failed is ahead of storage, which then holds no game at all.
+    [Fact]
+    public void Should_KeepEveryGame_When_StorageHoldsNothing()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartNewGame();
+        gameStateService.TrySubmitGuess(NoGuess, out _, out _);
+        gameStateService.StartEvil();
+
+        var replaced = gameStateService.ApplyStored(new StoredState(), Today);
+
+        replaced.Should().BeFalse();
+        gameStateService.Mode.Should().Be(GameMode.Evil);
+        gameStateService.ShowFreePlay();
+        gameStateService.History.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Should_KeepTheGameKept_When_TheStoredOneIsNotPlayable()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartNewGame();
+
+        var replaced = gameStateService.ApplyStored(new StoredState(Game: new SavedGame(SecretCode, [[CodePeg.Red]], RevealSecretFromStart: false)), Today);
+
+        replaced.Should().BeFalse();
+        gameStateService.History.Should().BeEmpty();
+    }
+
+    // The free-play game changed, but the player is looking at Evil: nothing to redraw.
+    [Fact]
+    public void Should_ReportNoChangeOnScreen_When_OnlyAGameOffScreenIsReplaced()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartNewGame();
+        gameStateService.StartEvil();
+
+        var replaced = gameStateService.ApplyStored(new StoredState(Game: new SavedGame(SecretCode, [NoGuess], RevealSecretFromStart: false)), Today);
+
+        replaced.Should().BeFalse();
+        gameStateService.ShowFreePlay();
+        gameStateService.History.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Should_ReplaceTheStats_When_StorageHoldsOthers()
+    {
+        var gameStateService = CreateGameStateService();
+        var stored = GameStats.Empty.RecordWin(3).RecordLoss();
+
+        gameStateService.ApplyStored(new StoredState(Stats: stored), Today);
+
+        gameStateService.Stats.Should().BeSameAs(stored);
+    }
+
+    [Fact]
+    public void Should_ReplaceTodaysPuzzle_When_StorageHoldsMoreOfIt()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartDaily(Today);
+
+        var replaced = gameStateService.ApplyStored(new StoredState(Daily: new SavedDailyGame(Today, [WrongGuessFor(Today)])), Today);
+
+        replaced.Should().BeTrue();
+        gameStateService.History.Should().ContainSingle();
+    }
+
+    // A page left open past midnight still shows yesterday's puzzle; another tab stored
+    // today's, as yet unplayed, so only the date tells them apart.
+    [Fact]
+    public void Should_ReplaceAnEarlierDaysPuzzle_When_StorageHoldsTodaysWithTheSameGuesses()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartDaily(Today.AddDays(-1));
+
+        var replaced = gameStateService.ApplyStored(new StoredState(Daily: new SavedDailyGame(Today, [])), Today);
+
+        replaced.Should().BeTrue();
+        gameStateService.DailyDate.Should().Be(Today);
+    }
+
+    [Fact]
+    public void Should_ReplaceTodaysPuzzle_When_TheStoredOneHasAnotherDebugFlag()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartDaily(Today);
+
+        var replaced = gameStateService.ApplyStored(new StoredState(Daily: new SavedDailyGame(Today, [], RevealSecretFromStart: true)), Today);
+
+        replaced.Should().BeTrue();
+        gameStateService.CreateSavedDailyGame().Should().BeOfType<SavedDailyGame>().Which.RevealSecretFromStart.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Should_KeepTodaysPuzzle_When_StorageHoldsAnEarlierDays()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartDaily(Today);
+        var yesterday = Today.AddDays(-1);
+
+        var replaced = gameStateService.ApplyStored(new StoredState(Daily: new SavedDailyGame(yesterday, [WrongGuessFor(yesterday)])), Today);
+
+        replaced.Should().BeFalse();
+        gameStateService.DailyDate.Should().Be(Today);
+        gameStateService.History.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_ReplaceTheEvilGameOnScreen_When_StorageHoldsADifferentOne()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartEvil();
+
+        var replaced = gameStateService.ApplyStored(new StoredState(Evil: new SavedEvilGame([FourReds])), Today);
+
+        replaced.Should().BeTrue();
+        gameStateService.History.Should().ContainSingle();
     }
 
     private static readonly DateOnly Today = new(2026, 11, 3);
@@ -809,6 +931,7 @@ public class GameStateServiceTests
         var gameStateService = CreateGameStateService();
         gameStateService.StartDaily(Today);
         gameStateService.TrySubmitGuess(WrongGuessFor(Today), out _, out _);
+        gameStateService.ShowFreePlay();
         gameStateService.StartNewGame();
 
         gameStateService.StartDaily(Today);
@@ -816,19 +939,56 @@ public class GameStateServiceTests
         gameStateService.History.Should().ContainSingle();
     }
 
+    // One puzzle a day: there is no new game to start, and nothing happens to the free-play
+    // game the player can't see.
     [Fact]
-    public void Should_RecordALossAndSwitchToFreePlay_When_ANewGameReplacesAFreePlayGameFromTheDailyPuzzle()
+    public void Should_DoNothing_When_ANewGameIsAskedForOnTheDailyPuzzle()
     {
         var gameStateService = CreateGameStateService();
         gameStateService.StartNewGame();
         gameStateService.TrySubmitGuess(NoGuess, out _, out _);
         gameStateService.StartDaily(Today);
+        gameStateService.TrySubmitGuess(WrongGuessFor(Today), out _, out _);
 
         gameStateService.StartNewGame();
 
-        gameStateService.Mode.Should().Be(GameMode.FreePlay);
+        gameStateService.Mode.Should().Be(GameMode.Daily);
+        gameStateService.History.Should().ContainSingle();
+        gameStateService.Stats.GamesPlayed.Should().Be(0);
+        gameStateService.ShowFreePlay();
+        gameStateService.History.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Should_StartANewEvilGameAndCountNothing_When_ANewGameIsStartedInEvil()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartNewGame();
+        gameStateService.TrySubmitGuess(NoGuess, out _, out _);
+        gameStateService.StartEvil();
+        gameStateService.TrySubmitGuess(FourReds, out _, out _);
+
+        gameStateService.StartNewGame();
+
+        gameStateService.Mode.Should().Be(GameMode.Evil);
         gameStateService.History.Should().BeEmpty();
-        gameStateService.Stats.GamesPlayed.Should().Be(1);
+        gameStateService.Stats.GamesPlayed.Should().Be(0);
+        gameStateService.ShowFreePlay();
+        gameStateService.History.Should().ContainSingle();
+    }
+
+    // A clock stepping back must not replace a later day's puzzle with an earlier one.
+    [Fact]
+    public void Should_KeepTheLaterPuzzle_When_TheDailyIsOpenedForAnEarlierDay()
+    {
+        var gameStateService = CreateGameStateService();
+        gameStateService.StartDaily(Today);
+        gameStateService.TrySubmitGuess(WrongGuessFor(Today), out _, out _);
+
+        gameStateService.StartDaily(Today.AddDays(-1));
+
+        gameStateService.DailyDate.Should().Be(Today);
+        gameStateService.History.Should().ContainSingle();
     }
 
     [Fact]

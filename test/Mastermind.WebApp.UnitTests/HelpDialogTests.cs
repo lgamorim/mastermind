@@ -19,8 +19,20 @@ public class HelpDialogTests : BunitContext
         JSInterop.SetupVoid("mastermindDialog.showModal", _ => true);
     }
 
-    private IRenderedComponent<HelpDialog> RenderFor(GameMode mode) =>
-        Render<HelpDialog>(parameters => parameters.Add(help => help.Mode, mode));
+    private IRenderedComponent<HelpDialog> RenderFor(GameMode mode, bool dailyAvailable = true) =>
+        Render<HelpDialog>(parameters => parameters.Add(help => help.Mode, mode).Add(help => help.DailyAvailable, dailyAvailable));
+
+    // Before the first puzzle the page offers no Daily button, so help doesn't explain one.
+    [Fact]
+    public void Should_LeaveOutTheDailySection_When_DailyIsNotAvailable()
+    {
+        var cut = RenderFor(GameMode.FreePlay, dailyAvailable: false);
+
+        cut.Find(".btn-help").Click();
+
+        cut.FindAll(".help-mode-daily").Should().BeEmpty();
+        cut.FindAll(".help-modes button").Should().HaveCount(2);
+    }
 
     [Fact]
     public void Should_GiveTheHelpButtonAnAccessibleName_When_Rendered()

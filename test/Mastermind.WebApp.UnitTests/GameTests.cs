@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
 using Bunit.TestDoubles;
@@ -22,6 +24,7 @@ public class GameTests : BunitContext
     private const string SavedGameKey = "mastermind.savedGame.v1";
     private const string StatsKey = "mastermind.stats.v1";
     private const string DailyKey = "mastermind.daily.v1";
+    private const string CoachKey = "mastermind.coach.v1";
 
     // 3 November 2026: daily puzzle #9, counting 26 October as #1.
     private static readonly DateOnly Today = new(2026, 11, 3);
@@ -186,22 +189,84 @@ public class GameTests : BunitContext
         var cut = Render<Game>();
 
         // Saving the board the page opened with would overwrite a save still loading.
-        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("localStorage.getItem", calledTimes: 4));
+        WaitForTheSavedStateToLoad(cut);
         JSInterop.Invocations["localStorage.setItem"].Should().BeEmpty();
     }
 
+    // The board is drawn before the saved state arrives; a saved game that loads late still
+    // replaces the first game, which nothing could have been played in meanwhile.
     [Fact]
-    public async Task Should_KeepTheFirstGame_When_TheSavedGameArrivesAfterAGuessInIt()
+    public async Task Should_RestoreTheSavedGame_When_ItLoadsAfterThePageHasRendered()
     {
         var pendingLoad = JSInterop.Setup<string?>("localStorage.getItem", SavedGameKey);
         var cut = Render<Game>();
-        PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
 
         pendingLoad.SetResult("""{"secretCode":["Red","Blue","Yellow","Green"],"guesses":[["Red","Yellow","White","White"],["Red","Red","Red","Red"]],"revealSecretFromStart":false}""");
-        // Queue behind the page's resumed load, as in the New Game race test.
+        // The page resumes after the load on the renderer's dispatcher; queue behind
+        // it so the assertion sees the outcome rather than racing it.
         await cut.InvokeAsync(() => { });
 
-        cut.FindAll(".board-row.played").Should().ContainSingle();
+        cut.FindAll(".board-row.played").Should().HaveCount(2);
+    }
+
+    // Anything played before the saved state arrives would be overwritten by it, or would
+    // overwrite it: a result wiping the stored stats, New Game dropping a saved game
+    // without its loss, Evil discarding the saved Evil game, pegs wiped by a late restore.
+    [Fact]
+    public void Should_DisableEveryWayToPlay_When_TheSavedStateIsStillLoading()
+    {
+        JSInterop.Setup<string?>("localStorage.getItem", StatsKey); // never answers
+
+        var cut = Render<Game>();
+
+        cut.Find(".btn-new-game").HasAttribute("disabled").Should().BeTrue();
+        cut.FindAll(".mode-switch button").Should().HaveCount(3).And.OnlyContain(button => button.HasAttribute("disabled"));
+        cut.FindAll(".drop-zone").Should().HaveCount(4).And.OnlyContain(slot => slot.HasAttribute("disabled"));
+        cut.FindAll(".palette-peg").Should().HaveCount(6).And.OnlyContain(peg => peg.HasAttribute("disabled"));
+    }
+
+    // Empty stats shown while the stored ones load would flash the wrong numbers.
+    [Fact]
+    public void Should_HideTheStats_When_TheyAreStillLoading()
+    {
+        JSInterop.Setup<string?>("localStorage.getItem", StatsKey); // never answers
+
+        var cut = Render<Game>();
+
+        cut.Find(".stats-area").HasAttribute("hidden").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Should_EnablePlayAndShowTheStats_When_TheSavedStateHasLoaded()
+    {
+        var pendingLoad = JSInterop.Setup<string?>("localStorage.getItem", StatsKey);
+        var cut = Render<Game>();
+
+        pendingLoad.SetResult("""{"gamesPlayed":7,"wins":5,"currentStreak":2,"maxStreak":3,"winsByGuessCount":[0,1,2,1,1,0,0,0,0,0]}""");
+        await cut.InvokeAsync(() => { });
+
+        cut.Find(".btn-new-game").HasAttribute("disabled").Should().BeFalse();
+        cut.FindAll(".mode-switch button").Should().OnlyContain(button => !button.HasAttribute("disabled"));
+        cut.FindAll(".drop-zone").Should().OnlyContain(slot => !slot.HasAttribute("disabled"));
+        cut.FindAll(".palette-peg").Should().OnlyContain(peg => !peg.HasAttribute("disabled"));
+        cut.Find(".stats-area").HasAttribute("hidden").Should().BeFalse();
+        PlayedTile(cut).Should().Be("7");
+    }
+
+    // A first visit restores nothing, and the page must still unlock once the load ends.
+    [Fact]
+    public async Task Should_EnablePlayAndShowTheStats_When_NothingIsSaved()
+    {
+        var cut = Render<Game>();
+
+        await cut.InvokeAsync(() => { });
+
+        cut.Find(".btn-new-game").HasAttribute("disabled").Should().BeFalse();
+        cut.FindAll(".mode-switch button").Should().OnlyContain(button => !button.HasAttribute("disabled"));
+        cut.FindAll(".drop-zone").Should().OnlyContain(slot => !slot.HasAttribute("disabled"));
+        cut.FindAll(".palette-peg").Should().OnlyContain(peg => !peg.HasAttribute("disabled"));
+        cut.Find(".stats-area").HasAttribute("hidden").Should().BeFalse();
+        PlayedTile(cut).Should().Be("0");
     }
 
     [Fact]
@@ -651,7 +716,7 @@ public class GameTests : BunitContext
 
         var cut = Render<Game>();
 
-        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("localStorage.getItem", calledTimes: 4));
+        WaitForTheSavedStateToLoad(cut);
         cut.FindAll(".board-row.played").Should().BeEmpty();
         cut.FindAll(".drop-zone").Should().HaveCount(4);
     }
@@ -664,24 +729,9 @@ public class GameTests : BunitContext
 
         var cut = Render<Game>();
 
-        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("localStorage.getItem", calledTimes: 4));
+        WaitForTheSavedStateToLoad(cut);
         cut.FindAll(".board-row.played").Should().BeEmpty();
         cut.FindAll(".drop-zone").Should().HaveCount(4);
-    }
-
-    [Fact]
-    public async Task Should_KeepTheNewGame_When_TheSavedGameArrivesAfterItStarted()
-    {
-        var pendingLoad = JSInterop.Setup<string?>("localStorage.getItem", SavedGameKey);
-        var cut = Render<Game>();
-        cut.Find(".btn-new-game").Click();
-
-        pendingLoad.SetResult("""{"secretCode":["Red","Blue","Yellow","Green"],"guesses":[["Red","Yellow","White","White"]],"revealSecretFromStart":false}""");
-        // The page resumes after the load on the renderer's dispatcher; queue behind
-        // it so the assertion sees the outcome rather than racing it.
-        await cut.InvokeAsync(() => { });
-
-        cut.FindAll(".board-row.played").Should().BeEmpty();
     }
 
     [Fact]
@@ -762,16 +812,23 @@ public class GameTests : BunitContext
         cut.FindAll(".distribution-row.highlighted").Should().BeEmpty();
     }
 
+    // The finished game and the result it recorded go to storage in one write, so neither
+    // can be kept without the other.
     [Fact]
-    public void Should_SaveTheStats_When_AGameEnds()
+    public void Should_SaveTheGameAndTheStatsInOneWrite_When_AGameEnds()
     {
         var cut = Render<Game>();
         cut.Find(".btn-new-game").Click();
 
         PlayGuess(cut, SecretCode);
 
-        var statsSave = JSInterop.Invocations["localStorage.setItem"].Single(call => (string?)call.Arguments[0] == StatsKey);
-        statsSave.Arguments[1].Should().Be("""{"gamesPlayed":1,"wins":1,"currentStreak":1,"maxStreak":1,"winsByGuessCount":[1,0,0,0,0,0,0,0,0,0]}""");
+        var write = JSInterop.Invocations["mastermindStorage.setItems"].Should().ContainSingle().Subject;
+        write.Arguments[0].Should().BeEquivalentTo(new[]
+        {
+            new[] { SavedGameKey, """{"secretCode":["Red","Blue","Yellow","Green"],"guesses":[["Red","Blue","Yellow","Green"]],"revealSecretFromStart":false}""" },
+            new[] { StatsKey, """{"gamesPlayed":1,"wins":1,"currentStreak":1,"maxStreak":1,"winsByGuessCount":[1,0,0,0,0,0,0,0,0,0]}""" },
+        }, options => options.WithStrictOrdering());
+        JSInterop.Invocations["localStorage.setItem"].Should().NotContain(call => (string?)call.Arguments[0] == StatsKey);
     }
 
     [Fact]
@@ -783,8 +840,12 @@ public class GameTests : BunitContext
 
         cut.Find(".btn-new-game").Click();
 
-        var statsSave = JSInterop.Invocations["localStorage.setItem"].Single(call => (string?)call.Arguments[0] == StatsKey);
-        statsSave.Arguments[1].Should().Be("""{"gamesPlayed":1,"wins":0,"currentStreak":0,"maxStreak":0,"winsByGuessCount":[0,0,0,0,0,0,0,0,0,0]}""");
+        var write = JSInterop.Invocations["mastermindStorage.setItems"].Should().ContainSingle().Subject;
+        write.Arguments[0].Should().BeEquivalentTo(new[]
+        {
+            new[] { SavedGameKey, """{"secretCode":["Red","Blue","Yellow","Green"],"guesses":[],"revealSecretFromStart":false}""" },
+            new[] { StatsKey, """{"gamesPlayed":1,"wins":0,"currentStreak":0,"maxStreak":0,"winsByGuessCount":[0,0,0,0,0,0,0,0,0,0]}""" },
+        }, options => options.WithStrictOrdering());
         PlayedTile(cut).Should().Be("1");
     }
 
@@ -797,6 +858,7 @@ public class GameTests : BunitContext
         PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
 
         JSInterop.Invocations["localStorage.setItem"].Should().NotContain(call => (string?)call.Arguments[0] == StatsKey);
+        JSInterop.Invocations["mastermindStorage.setItems"].Should().BeEmpty();
     }
 
     [Fact]
@@ -811,22 +873,6 @@ public class GameTests : BunitContext
     }
 
     [Fact]
-    public async Task Should_KeepTheResultJustPlayed_When_TheStoredStatsArriveAfterIt()
-    {
-        var pendingLoad = JSInterop.Setup<string?>("localStorage.getItem", StatsKey);
-        var cut = Render<Game>();
-        cut.Find(".btn-new-game").Click();
-        PlayGuess(cut, SecretCode);
-
-        pendingLoad.SetResult("""{"gamesPlayed":7,"wins":5,"currentStreak":2,"maxStreak":3,"winsByGuessCount":[0,1,2,1,1,0,0,0,0,0]}""");
-        // The page resumes after the load on the renderer's dispatcher; queue behind
-        // it so the assertion sees the outcome rather than racing it.
-        await cut.InvokeAsync(() => { });
-
-        PlayedTile(cut).Should().Be("1");
-    }
-
-    [Fact]
     public void Should_IgnoreTheStoredStats_When_TheyAreInconsistent()
     {
         // Five wins out of two games cannot have come from playing.
@@ -835,8 +881,124 @@ public class GameTests : BunitContext
 
         var cut = Render<Game>();
 
-        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("localStorage.getItem", calledTimes: 4));
+        WaitForTheSavedStateToLoad(cut);
         PlayedTile(cut).Should().Be("0");
+    }
+
+    // Another tab saved a game: the browser reports it, and this tab shows it.
+    [Fact]
+    public async Task Should_ShowTheGameAnotherTabSaved_When_StorageReportsAChange()
+    {
+        var storage = UseFakeLocalStorage();
+        var cut = Render<Game>();
+        storage[SavedGameKey] = """{"secretCode":["Red","Blue","Yellow","Green"],"guesses":[["Red","Yellow","White","White"]],"revealSecretFromStart":false}""";
+
+        await ReportStorageChangeAsync(cut);
+
+        cut.FindAll(".board-row.played").Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Should_ShowTheStatsAnotherTabSavedAndKeepThePegs_When_OnlyTheStatsChange()
+    {
+        var storage = UseFakeLocalStorage();
+        var cut = Render<Game>();
+        cut.FindAll(".palette-peg")[(int)CodePeg.Green].Click();
+        cut.FindAll(".drop-zone")[0].Click();
+        storage[StatsKey] = """{"gamesPlayed":7,"wins":5,"currentStreak":2,"maxStreak":3,"winsByGuessCount":[0,1,2,1,1,0,0,0,0,0]}""";
+
+        await ReportStorageChangeAsync(cut);
+
+        PlayedTile(cut).Should().Be("7");
+        cut.FindAll(".drop-zone")[0].ClassList.Should().Contain("peg--green");
+    }
+
+    // Another tab finished today's puzzle; opening Daily here must not offer it afresh.
+    [Fact]
+    public void Should_OpenTheDailyAnotherTabFinished_When_DailyIsOpened()
+    {
+        var storage = UseFakeLocalStorage();
+        var cut = Render<Game>();
+        var code = string.Join(",", DailyPuzzle.SecretCodeFor(Today).Select(peg => $"\"{peg}\""));
+        storage[DailyKey] = $$"""{"date":"2026-11-03","guesses":[[{{code}}]]}""";
+
+        cut.Find(".mode-daily").Click();
+
+        cut.Find(".result-banner").ClassList.Should().Contain("result-win");
+    }
+
+    // The result goes on top of the stats another tab saved, not over them.
+    [Fact]
+    public void Should_CountTheResultOnTopOfAnotherTabsStats_When_AGameEnds()
+    {
+        var storage = UseFakeLocalStorage();
+        var cut = Render<Game>();
+        cut.Find(".btn-new-game").Click();
+        storage[StatsKey] = """{"gamesPlayed":7,"wins":5,"currentStreak":2,"maxStreak":3,"winsByGuessCount":[0,1,2,1,1,0,0,0,0,0]}""";
+
+        PlayGuess(cut, SecretCode);
+
+        PlayedTile(cut).Should().Be("8");
+        storage[StatsKey].Should().Be("""{"gamesPlayed":8,"wins":6,"currentStreak":3,"maxStreak":3,"winsByGuessCount":[1,1,2,1,1,0,0,0,0,0]}""");
+    }
+
+    // The guess was made on a board another tab has since played on; it is not played on
+    // top of a game the player has not seen.
+    [Fact]
+    public void Should_NotSubmitTheGuess_When_AnotherTabPlayedOnInTheGame()
+    {
+        var storage = UseFakeLocalStorage();
+        var cut = Render<Game>();
+        cut.Find(".btn-new-game").Click();
+        storage[SavedGameKey] = """{"secretCode":["Red","Blue","Yellow","Green"],"guesses":[["Red","Yellow","White","White"]],"revealSecretFromStart":false}""";
+
+        PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
+
+        cut.FindAll(".board-row.played .peg-hole").Select(peg => peg.ClassList.Last())
+            .Should().Equal("peg--red", "peg--yellow", "peg--white", "peg--white");
+        cut.Find(".submit-error").TextContent.Should().Be("This game was played on in another tab, so your guess was not submitted.");
+        storage[SavedGameKey].Should().Contain("""[["Red","Yellow","White","White"]]""");
+    }
+
+    // Closed while its first load was still running, the page must not start listening
+    // afterwards: nothing would ever stop it.
+    [Fact]
+    public async Task Should_NeverListenForOtherTabs_When_ThePageClosesDuringItsFirstLoad()
+    {
+        var pendingLoad = JSInterop.Setup<string?>("localStorage.getItem", StatsKey);
+        Render<Game>();
+        await DisposeComponentsAsync();
+
+        pendingLoad.SetResult(null);
+        await Renderer.Dispatcher.InvokeAsync(() => { });
+
+        JSInterop.Invocations["mastermindStorage.watch"].Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Should_StopListeningForOtherTabs_When_ThePageCloses()
+    {
+        var cut = Render<Game>();
+        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("mastermindStorage.watch"));
+
+        await DisposeComponentsAsync();
+
+        JSInterop.VerifyInvoke("mastermindStorage.unwatch");
+    }
+
+    // The browser may already be gone when the page closes, taking its listener with it.
+    // The renderer catches what a closing component throws, so that is where to look.
+    [Fact]
+    public async Task Should_CloseQuietly_When_TheBrowserHasDisconnected()
+    {
+        JSInterop.SetupVoid("mastermindStorage.unwatch").SetException(new JSDisconnectedException("The browser has gone."));
+        var cut = Render<Game>();
+        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("mastermindStorage.watch"));
+
+        await DisposeComponentsAsync();
+
+        JSInterop.VerifyInvoke("mastermindStorage.unwatch");
+        Renderer.UnhandledException.IsCompleted.Should().BeFalse();
     }
 
     [Fact]
@@ -943,6 +1105,24 @@ public class GameTests : BunitContext
         coach.TextContent.Trim().Should().Be("Coach");
         coach.GetAttribute("aria-label").Should().Be("Coach");
         cut.FindAll(".coach").Should().BeEmpty();
+    }
+
+    // Play is enabled once every save has loaded.
+    private static void WaitForTheSavedStateToLoad(IRenderedComponent<Game> cut) =>
+        cut.WaitForAssertion(() => cut.Find(".coach-toggle").HasAttribute("disabled").Should().BeFalse());
+
+    private FakeLocalStorage UseFakeLocalStorage()
+    {
+        var storage = new FakeLocalStorage();
+        storage.AttachTo(JSInterop);
+        return storage;
+    }
+
+    // Calls the page as the browser's storage event does when another tab writes.
+    private async Task ReportStorageChangeAsync(IRenderedComponent<Game> cut)
+    {
+        var listener = JSInterop.VerifyInvoke("mastermindStorage.watch").Arguments[0].Should().BeOfType<DotNetObjectReference<Game>>().Subject;
+        await cut.InvokeAsync(listener.Value.OnStoredStateChangedAsync);
     }
 
     private static string? PlayedTile(IRenderedComponent<Game> cut) =>
@@ -1163,6 +1343,154 @@ public class GameTests : BunitContext
         cut.Find(".mode-daily").GetAttribute("aria-pressed").Should().Be("true");
     }
 
+    // Left open overnight, the page catches up at midnight without waiting for a click.
+    [Fact]
+    public void Should_AnnounceEachNewPuzzle_When_MidnightPassesWithThePageOpen()
+    {
+        var cut = RenderAndOpenTheDailyPuzzle();
+
+        _clock.MoveTo(new DateTimeOffset(2026, 11, 4, 0, 0, 1, TimeSpan.Zero));
+        cut.WaitForAssertion(() => cut.Find(".daily-new").TextContent.Should().Contain("Daily #10"));
+        _clock.MoveTo(new DateTimeOffset(2026, 11, 5, 0, 0, 1, TimeSpan.Zero));
+
+        cut.WaitForAssertion(() => cut.Find(".daily-new").TextContent.Should().Contain("Daily #11"));
+        cut.Find(".mode-daily").GetAttribute("aria-label").Should().Be("Daily #11");
+    }
+
+    // Read once, every part of the page agrees on the date, even across midnight.
+    [Fact]
+    public void Should_ReadTheClockAtMostOnce_When_ThePageRendersAgain()
+    {
+        var cut = RenderAndOpenTheDailyPuzzle();
+        _clock.Reads = 0;
+
+        cut.Render();
+
+        _clock.Reads.Should().BeLessThanOrEqualTo(1);
+    }
+
+    [Fact]
+    public void Should_NotPromiseAPuzzleAtMidnight_When_YesterdaysIsLostAfterIt()
+    {
+        var cut = RenderAndOpenTheDailyPuzzle();
+        MoveTheClockToTheNextDay();
+
+        for (var row = 0; row < BoardConfig.Standard.TotalRows; row++)
+        {
+            PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
+        }
+
+        cut.Find(".result-banner").TextContent.Trim().Should().Be("Daily #9 kept its secret.");
+    }
+
+    // The clock stepping back (a time-zone change, a corrected clock) must not swap a later
+    // day's puzzle for an earlier one, or call it yesterday's.
+    [Fact]
+    public void Should_KeepTheLaterPuzzle_When_TheClockStepsBack()
+    {
+        var cut = RenderAndOpenTheDailyPuzzle();
+        PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
+        _clock.UtcNow = new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero);
+        cut.Find(".mode-free").Click();
+
+        cut.Find(".mode-daily").Click();
+
+        cut.FindAll(".board-row.played").Should().ContainSingle();
+        cut.FindAll(".daily-new").Should().BeEmpty();
+        cut.Find(".mode-daily").GetAttribute("aria-pressed").Should().Be("true");
+    }
+
+    [Theory]
+    [InlineData(".mode-free")]
+    [InlineData(".mode-daily")]
+    [InlineData(".mode-evil")]
+    public void Should_KeepThePegsPlaced_When_TheModeOnScreenIsPressedAgain(string modeButton)
+    {
+        var cut = Render<Game>();
+        cut.Find(modeButton).Click();
+        cut.FindAll(".palette-peg")[(int)CodePeg.Green].Click();
+        cut.FindAll(".drop-zone")[0].Click();
+
+        cut.Find(modeButton).Click();
+
+        cut.FindAll(".drop-zone")[0].ClassList.Should().Contain("peg--green");
+    }
+
+    // New Game starts over in the mode on screen, and never counts a loss against a free-play
+    // game the player cannot see.
+    [Fact]
+    public void Should_StartANewEvilGameAndCountNothing_When_NewGameIsClickedInEvil()
+    {
+        var cut = Render<Game>();
+        cut.Find(".btn-new-game").Click();
+        PlayGuess(cut, [CodePeg.White, CodePeg.White, CodePeg.White, CodePeg.White]);
+        cut.Find(".mode-evil").Click();
+        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Red, CodePeg.Red]);
+
+        cut.Find(".btn-new-game").Click();
+
+        cut.Find(".mode-evil").GetAttribute("aria-pressed").Should().Be("true");
+        cut.FindAll(".board-row.played").Should().BeEmpty();
+        PlayedTile(cut).Should().Be("0");
+        cut.Find(".mode-free").Click();
+        cut.FindAll(".board-row.played").Should().ContainSingle();
+    }
+
+    // One puzzle a day, so there is nothing to start over. The button keeps its place, so
+    // the header doesn't shift.
+    [Fact]
+    public void Should_HideNewGame_When_TheDailyPuzzleIsOpen()
+    {
+        var cut = RenderAndOpenTheDailyPuzzle();
+
+        var newGame = cut.Find(".btn-new-game");
+        newGame.ClassList.Should().Contain("btn-new-game--away");
+        newGame.HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact]
+    public void Should_OfferNewGame_When_FreePlayIsOpen()
+    {
+        var cut = Render<Game>();
+        WaitForTheSavedStateToLoad(cut);
+
+        var newGame = cut.Find(".btn-new-game");
+        newGame.ClassList.Should().NotContain("btn-new-game--away");
+        newGame.HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Should_KeepTheCoachOn_When_ThePageOpensAgain()
+    {
+        var storage = UseFakeLocalStorage();
+        storage[CoachKey] = "true";
+
+        var cut = Render<Game>();
+
+        cut.WaitForAssertion(() => cut.Find(".coach-toggle").GetAttribute("aria-pressed").Should().Be("true"));
+    }
+
+    [Fact]
+    public void Should_SaveTheCoachSetting_When_TheCoachIsSwitched()
+    {
+        var storage = UseFakeLocalStorage();
+        var cut = Render<Game>();
+
+        cut.Find(".coach-toggle").Click();
+
+        storage[CoachKey].Should().Be("true");
+    }
+
+    [Fact]
+    public void Should_DisableTheCoach_When_TheSavedStateIsStillLoading()
+    {
+        JSInterop.Setup<string?>("localStorage.getItem", StatsKey); // never answers
+
+        var cut = Render<Game>();
+
+        cut.Find(".coach-toggle").HasAttribute("disabled").Should().BeTrue();
+    }
+
     private const string EvilKey = "mastermind.evil.v1";
 
     // Always guessing the first code that still fits beats the evil code maker in 8 guesses.
@@ -1287,22 +1615,6 @@ public class GameTests : BunitContext
     }
 
     [Fact]
-    public async Task Should_KeepTheNewEvilGame_When_TheSavedOneArrivesAfterItStarted()
-    {
-        var pendingLoad = JSInterop.Setup<string?>("localStorage.getItem", EvilKey);
-        var cut = Render<Game>();
-        cut.Find(".mode-evil").Click();
-        PlayGuess(cut, [CodePeg.Red, CodePeg.Red, CodePeg.Red, CodePeg.Red]);
-
-        pendingLoad.SetResult("""{"guesses":[["Blue","Blue","Blue","Blue"],["Green","Green","Green","Green"]]}""");
-        // The page resumes after the load on the renderer's dispatcher; queue behind
-        // it so the assertion sees the outcome rather than racing it.
-        await cut.InvokeAsync(() => { });
-
-        cut.FindAll(".board-row.played").Should().ContainSingle();
-    }
-
-    [Fact]
     public void Should_NotOfferAnotherEvilGame_When_OneIsInProgress()
     {
         var cut = RenderAndOpenEvilMode();
@@ -1330,7 +1642,7 @@ public class GameTests : BunitContext
     {
         JSInterop.Setup<string?>("localStorage.getItem", EvilKey).SetResult("""{"guesses":[["Red","Red","Red","Red"]]}""");
         var cut = Render<Game>();
-        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("localStorage.getItem", calledTimes: 4));
+        WaitForTheSavedStateToLoad(cut);
 
         cut.Find(".mode-evil").Click();
 
@@ -1343,7 +1655,7 @@ public class GameTests : BunitContext
         JSInterop.Setup<string?>("localStorage.getItem", DailyKey)
             .SetResult("""{"date":"2026-11-03","guesses":[["White","White","White","White"]]}""");
         var cut = Render<Game>();
-        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("localStorage.getItem", calledTimes: 4));
+        WaitForTheSavedStateToLoad(cut);
 
         cut.Find(".mode-daily").Click();
 
@@ -1359,16 +1671,67 @@ public class GameTests : BunitContext
     }
 
     // A clock the tests set: the instant and the player's time zone, which together decide
-    // the local date the daily puzzle follows.
+    // the local date the daily puzzle follows. It counts how often it is read, and its timers
+    // fire only when a test moves the clock past them.
     private sealed class FixedTimeProvider : TimeProvider
     {
+        private readonly List<FixedTimer> _timers = [];
+
         public required DateTimeOffset UtcNow { get; set; }
 
         public required TimeZoneInfo Zone { get; set; }
 
-        public override DateTimeOffset GetUtcNow() => UtcNow;
+        public int Reads { get; set; }
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            Reads++;
+            return UtcNow;
+        }
 
         public override TimeZoneInfo LocalTimeZone => Zone;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = new FixedTimer(this, callback, state);
+            timer.Change(dueTime, period);
+            _timers.Add(timer);
+            return timer;
+        }
+
+        // Moves the clock on and fires each timer that came due on the way, once.
+        public void MoveTo(DateTimeOffset utcNow)
+        {
+            UtcNow = utcNow;
+            foreach (var timer in _timers.Where(timer => timer.DueAt <= utcNow).ToList())
+            {
+                timer.DueAt = DateTimeOffset.MaxValue;
+                timer.Fire();
+            }
+        }
+
+        // Due times count from the clock's current instant; period is ignored, since a timer
+        // that should fire again is changed by its owner.
+        private sealed class FixedTimer(FixedTimeProvider clock, TimerCallback callback, object? state) : ITimer
+        {
+            public DateTimeOffset DueAt { get; set; } = DateTimeOffset.MaxValue;
+
+            public void Fire() => callback(state);
+
+            public bool Change(TimeSpan dueTime, TimeSpan period)
+            {
+                DueAt = dueTime == Timeout.InfiniteTimeSpan ? DateTimeOffset.MaxValue : clock.UtcNow + dueTime;
+                return true;
+            }
+
+            public void Dispose() => DueAt = DateTimeOffset.MaxValue;
+
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+        }
     }
 
 }

@@ -22,10 +22,6 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator, I
 
     public GameMode Mode { get; private set; } = GameMode.FreePlay;
 
-    // A saved free-play game may replace the one kept only while the player has not chosen
-    // that one: there is none, or it is the first game, opened for them and not yet guessed in.
-    public bool CanRestoreFreePlay => _freePlay is null or { IsFirstGame: true, Game.History.Count: 0 };
-
     public bool HasEvilGame => _evil is not null;
 
     // The date of the daily puzzle being kept, whether or not it is on screen.
@@ -79,9 +75,20 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator, I
     // is ignored.
     public void RequestDebugMode(bool requested) => IsDebugMode = requested && _isDebugAllowed;
 
-    // Starts a new free-play game and shows it, from any mode.
+    // Starts a new game of the mode on screen: a free-play game, or an Evil one. The day's
+    // puzzle has no new game, so on it this does nothing; and no mode ever counts a loss
+    // against a free-play game the player isn't looking at.
     public void StartNewGame()
     {
+        switch (Mode)
+        {
+            case GameMode.Evil:
+                StartNewEvilGame();
+                return;
+            case GameMode.Daily:
+                return;
+        }
+
         // Walking away from a game in progress counts as a loss, so restarting
         // cannot protect a streak. A game with no guesses yet was never played.
         if (_freePlay is { Game: { Status: GameStatus.InProgress, History.Count: > 0 }, CountsTowardStats: true })
@@ -95,20 +102,21 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator, I
 
     // Opens a free-play game for a player who has none, so the board is ready to play from
     // the start; a game already kept is left as it is. A saved game that loads afterwards
-    // may still replace this one, until the player guesses in it.
+    // replaces this one.
     public void OpenFirstGame()
     {
-        _freePlay ??= new Round(GameMode.FreePlay, new Game(secretCodeGenerator), IsDebugMode) { IsFirstGame = true };
+        _freePlay ??= new Round(GameMode.FreePlay, new Game(secretCodeGenerator), IsDebugMode);
     }
 
     // Shows the free-play game, as it was left.
     public void ShowFreePlay() => Mode = GameMode.FreePlay;
 
     // Shows the given day's puzzle: the one already kept if it is that day's, otherwise a
-    // fresh one, since a new day replaces yesterday's puzzle.
+    // fresh one, since a new day replaces yesterday's puzzle. A later day's puzzle is kept:
+    // a clock that steps back must not swap it for an earlier one.
     public void StartDaily(DateOnly today)
     {
-        if (_daily?.Date != today)
+        if (_daily is not { Date: { } kept } || kept < today)
         {
             _daily = new Round(GameMode.Daily, new Game(DailyPuzzle.SecretCodeFor(today)), IsDebugMode, today);
         }
@@ -163,6 +171,29 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator, I
         round.Review();
         error = null;
         return true;
+    }
+
+    // Brings in what storage holds, which another tab may have written since this one last
+    // read it. A stored game that differs from the one kept replaces it, if it is playable; a
+    // missing one leaves the kept game alone, since this tab's own save may have failed.
+    // Returns whether the game on screen was replaced, so the page can clear its board.
+    public bool ApplyStored(StoredState stored, DateOnly today)
+    {
+        if (stored.Stats is { } stats)
+        {
+            TryRestoreStats(stats);
+        }
+
+        var freePlayReplaced = stored.Game is { } game && !IsKept(_freePlay, game) && TryRestore(game);
+        var dailyReplaced = stored.Daily is { } daily && !IsKept(_daily, daily) && TryRestoreDaily(daily, today);
+        var evilReplaced = stored.Evil is { } evil && !HasTheGuesses(_evil, evil.Guesses) && TryRestoreEvil(evil);
+
+        return Mode switch
+        {
+            GameMode.Daily => dailyReplaced,
+            GameMode.Evil => evilReplaced,
+            _ => freePlayReplaced,
+        };
     }
 
     public bool TryRestoreStats(GameStats stats)
@@ -232,6 +263,25 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator, I
     private static bool AreRealCodes(IEnumerable<CodePeg[]> codes) =>
         codes.All(code => code is not null && code.All(Enum.IsDefined));
 
+    private static bool IsKept(Round? round, SavedGame savedGame) =>
+        round is not null
+        && round.Game.SecretCode.SequenceEqual(savedGame.SecretCode)
+        && round.RevealSecretFromStart == savedGame.RevealSecretFromStart
+        && HasTheGuesses(round, savedGame.Guesses);
+
+    private static bool IsKept(Round? round, SavedDailyGame savedDailyGame) =>
+        round is not null
+        && round.Date == savedDailyGame.Date
+        && round.RevealSecretFromStart == savedDailyGame.RevealSecretFromStart
+        && HasTheGuesses(round, savedDailyGame.Guesses);
+
+    // A stored guess can be null (JSON's nullable checks stop at the array), and then it is
+    // not the kept game's.
+    private static bool HasTheGuesses(Round? round, CodePeg[][] guesses) =>
+        round is not null
+        && round.Game.History.Count == guesses.Length
+        && round.Game.History.Zip(guesses).All(pair => pair.Second is not null && pair.First.Guess.SequenceEqual(pair.Second));
+
     private static Game? Replay(Func<Game> startGame, CodePeg[][] guesses)
     {
         try
@@ -259,9 +309,6 @@ public sealed class GameStateService(ISecretCodeGenerator secretCodeGenerator, I
         public bool RevealSecretFromStart { get; } = revealSecretFromStart;
 
         public DateOnly? Date { get; } = date;
-
-        // Opened for the player rather than started or restored by them.
-        public bool IsFirstGame { get; init; }
 
         public bool CountsTowardStats => kind is GameMode.FreePlay && !RevealSecretFromStart;
 

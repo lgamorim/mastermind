@@ -5,20 +5,23 @@
 <div class="game-wrapper">
     <div class="game-top">
         <h1 class="game-title"><span class="visually-hidden">Mastermind</span><span class="game-title-mark" aria-hidden="true">Masterm<span class="game-title-peg">&#x131;</span>nd<span class="game-title-code"><span class="peg--blue"></span><span class="peg--yellow"></span><span class="peg--green"></span></span></span></h1>
-        <button class="btn-new-game" @onclick="StartNewGame">New Game</button>
+        @* One puzzle a day, so the daily board has no New Game. Made invisible rather than
+           removed, so the header keeps its layout; not with the hidden attribute, which
+           app.css turns into display: none. *@
+        <button class="btn-new-game @(IsDaily ? "btn-new-game--away" : "")" disabled="@(_isLoadingSavedState || IsDaily)" @onclick="StartNewGame">New Game</button>
         <div class="mode-switch" role="group" aria-label="Game">
-            <button type="button" class="mode-free" aria-pressed="@(IsFreePlay ? "true" : "false")" @onclick="OpenFreePlay">Free play</button>
+            <button type="button" class="mode-free" aria-pressed="@(IsFreePlay ? "true" : "false")" disabled="@_isLoadingSavedState" @onclick="OpenFreePlay">Free play</button>
             @if (DailyAvailable)
             {
                 @* The label leaves the number out, so the button keeps its width as the
                    series grows; the name and tooltip carry it. *@
-                <button type="button" class="mode-daily" aria-pressed="@(IsShowingTodaysDaily ? "true" : "false")" aria-label="Daily #@DailyPuzzle.NumberFor(Today)" title="Daily #@DailyPuzzle.NumberFor(Today)" @onclick="OpenDaily">Daily</button>
+                <button type="button" class="mode-daily" aria-pressed="@(IsShowingTodaysDaily ? "true" : "false")" aria-label="Daily #@DailyPuzzle.NumberFor(Today)" title="Daily #@DailyPuzzle.NumberFor(Today)" disabled="@_isLoadingSavedState" @onclick="OpenDaily">Daily</button>
             }
-            <button type="button" class="mode-evil" aria-pressed="@(IsEvil ? "true" : "false")" @onclick="OpenEvil">Evil</button>
+            <button type="button" class="mode-evil" aria-pressed="@(IsEvil ? "true" : "false")" disabled="@_isLoadingSavedState" @onclick="OpenEvil">Evil</button>
         </div>
         <div class="options-end">
-            <HelpDialog Mode="GameState.Mode" />
-            <button type="button" class="coach-toggle" aria-pressed="@(_coachOn ? "true" : "false")" aria-label="@CoachLabel" title="@CoachTooltip" @onclick="ToggleCoach"><span class="coach-peg" aria-hidden="true"></span>@(_coachOn ? CoachCount.Number(GameState.CoachNotes) : "Coach")</button>
+            <HelpDialog Mode="GameState.Mode" DailyAvailable="DailyAvailable" />
+            <button type="button" class="coach-toggle" aria-pressed="@(_coachOn ? "true" : "false")" aria-label="@CoachLabel" title="@CoachTooltip" disabled="@_isLoadingSavedState" @onclick="ToggleCoach"><span class="coach-peg" aria-hidden="true"></span>@(_coachOn ? CoachCount.Number(GameState.CoachNotes) : "Coach")</button>
         </div>
     </div>
 
@@ -78,6 +81,7 @@
                                 <button type="button"
                                         class="peg-hole drop-zone @(slotColor.HasValue ? ToPegClass(slotColor.Value) : "") @(_dragOverSlot == pi ? "drag-over" : "")"
                                         aria-label="@ToSlotLabel(pi, slotColor)"
+                                        disabled="@_isLoadingSavedState"
                                         @ondragover:preventDefault
                                         @ondragenter="() => _dragOverSlot = pi"
                                         @ondragleave="() => OnSlotDragLeave(pi)"
@@ -127,6 +131,7 @@
                     <button type="button"
                             class="palette-peg @ToPegClass(paletteColor) @(_selectedColor == paletteColor ? "selected" : "")"
                             draggable="true"
+                            disabled="@_isLoadingSavedState"
                             title="@paletteColor"
                             aria-label="@paletteColor"
                             aria-pressed="@(_selectedColor == paletteColor ? "true" : "false")"
@@ -164,8 +169,9 @@
     </div>
 
     @* Free-play statistics only: hidden, not removed, in the other modes so the panel keeps
-       its collapsed or expanded state for when the player switches back. *@
-    <div class="stats-area" hidden="@(!IsFreePlay)">
+       its collapsed or expanded state for when the player switches back. Hidden too until
+       the stored stats load, rather than flashing empty ones. *@
+    <div class="stats-area" hidden="@(!IsFreePlay || _isLoadingSavedState)">
         <StatsPanel Stats="GameState.Stats" HighlightedGuessCount="GameState.CountedWinGuessCount" />
     </div>
 </div>

@@ -66,7 +66,10 @@
         <h3>Game modes</h3>
         <div class="help-modes" role="group" aria-label="Game mode">
             <button type="button" class="help-mode-free" aria-pressed="@Pressed(GameMode.FreePlay)" @onclick="() => _section = GameMode.FreePlay">Free play</button>
-            <button type="button" class="help-mode-daily" aria-pressed="@Pressed(GameMode.Daily)" @onclick="() => _section = GameMode.Daily">Daily</button>
+            @if (DailyAvailable)
+            {
+                <button type="button" class="help-mode-daily" aria-pressed="@Pressed(GameMode.Daily)" @onclick="() => _section = GameMode.Daily">Daily</button>
+            }
             <button type="button" class="help-mode-evil" aria-pressed="@Pressed(GameMode.Evil)" @onclick="() => _section = GameMode.Evil">Evil</button>
         </div>
 
@@ -76,7 +79,8 @@
                 <h4 class="help-mode-title">Daily puzzle</h4>
                 <p>
                     One puzzle a day: the same code for everyone, with a new puzzle at your local
-                    midnight. You get one go at each day's puzzle.
+                    midnight. You get one go at each day's puzzle, so there's no
+                    <strong>New Game</strong> here.
                 </p>
                 <p>
                     When it ends, <strong>Share result</strong> copies a summary of your feedback,
@@ -93,8 +97,9 @@
                 </p>
                 <p>
                     Its answers never contradict each other, and if it gets away it shows a code
-                    that fits them all. <strong>Try again</strong> starts a new evil game. Evil
-                    games don't count toward the statistics.
+                    that fits them all. <strong>New Game</strong>, or <strong>Try again</strong>
+                    once it ends, starts a new evil game. Evil games don't count toward the
+                    statistics.
                 </p>
                 break;
             default:
@@ -139,6 +144,11 @@
     // The mode on screen: the dialog opens on its section.
     [Parameter, EditorRequired]
     public GameMode Mode { get; set; }
+
+    // Whether the page offers the daily puzzle: before the first one it doesn't, and help
+    // then leaves it out too.
+    [Parameter, EditorRequired]
+    public bool DailyAvailable { get; set; }
 
     private async Task OpenAsync()
     {

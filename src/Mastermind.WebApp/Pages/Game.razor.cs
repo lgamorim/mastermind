@@ -7,7 +7,7 @@ using Microsoft.JSInterop;
 
 namespace Mastermind.WebApp.Pages;
 
-public partial class Game
+public partial class Game : IAsyncDisposable
 {
     private CodePeg?[] _guessSlots = new CodePeg?[BoardConfig.Standard.ShieldSize];
     private string? _submitError;
@@ -23,6 +23,25 @@ public partial class Game
     // browser would not let the page write to the clipboard.
     private string? _shareStatus;
     private string? _shareFallbackText;
+
+    // Until the saved games and stats have loaded, the page offers no way to play: a game
+    // started, a mode opened or a result recorded meanwhile would be overwritten by the
+    // save, or overwrite it.
+    private bool _isLoadingSavedState = true;
+
+    // Lets the browser call the page when another tab changes the saved state.
+    private DotNetObjectReference<Game>? _storageListener;
+
+    // Cancelled when the page closes, so a first load still running then stops short of
+    // listening for other tabs: nothing would ever stop that listener.
+    private readonly CancellationTokenSource _closing = new();
+
+    // The player's local date, read from the clock once and kept, so every part of a render
+    // agrees on it even across midnight. It is read again when the page renders with new
+    // parameters, before each move, and at local midnight, when the timer re-renders the
+    // page so the Daily button and banner move on without a click.
+    private DateOnly _today;
+    private ITimer? _midnightTimer;
 
     // Read as text, not bool: a typed-in ?debug=1 or ?debug=yes would otherwise fail to bind
     // and take the page down.
@@ -56,7 +75,7 @@ public partial class Game
     private string? CoachTooltip => _coachOn ? CoachCount.Sentence(GameState.CoachNotes) : null;
 
     // The daily puzzle follows the player's own calendar, changing at their local midnight.
-    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private DateOnly Today => _today;
 
     // Hidden if the clock reads earlier than the first puzzle, which has no number.
     private bool DailyAvailable => Today >= DailyPuzzle.FirstDate;
@@ -70,9 +89,17 @@ public partial class Game
     // A page left open past local midnight can still be showing yesterday's puzzle. The
     // player may finish it, but the Daily button then stands for the new day's puzzle, and
     // yesterday's game is no longer saved: its save would be dropped on the next load anyway.
-    private bool IsShowingTodaysDaily => IsDaily && GameState.DailyDate == Today;
+    // A later day's puzzle, left by a clock that stepped back, still counts as today's.
+    private bool IsShowingTodaysDaily => IsDaily && !IsShowingAnEarlierDaily;
 
-    private bool IsShowingAnEarlierDaily => IsDaily && GameState.DailyDate != Today;
+    private bool IsShowingAnEarlierDaily => IsDaily && GameState.DailyDate < Today;
+
+    protected override void OnInitialized()
+    {
+        var now = Clock.GetLocalNow();
+        _today = DateOnly.FromDateTime(now.DateTime);
+        _midnightTimer = Clock.CreateTimer(_ => _ = InvokeAsync(OnMidnight), null, UntilMidnight(now), Timeout.InfiniteTimeSpan);
+    }
 
     // ?debug=true (or 1, yes, on) asks to show the secret code; GameStateService honors it
     // only in a Development build, so the online version ignores it.
@@ -82,9 +109,26 @@ public partial class Game
     // and replaces it if the player has not guessed in it yet.
     protected override void OnParametersSet()
     {
+        ReadToday();
         GameState.RequestDebugMode(IsSwitchedOn(Debug));
         GameState.OpenFirstGame();
     }
+
+    private void ReadToday() => _today = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    // A timer that fires a little early or late only shifts when the page catches up: each
+    // firing reads the clock again and aims at the next midnight from there.
+    private void OnMidnight()
+    {
+        var now = Clock.GetLocalNow();
+        _today = DateOnly.FromDateTime(now.DateTime);
+        _midnightTimer?.Change(UntilMidnight(now), Timeout.InfiniteTimeSpan);
+
+        // Fired by a timer, outside any event handler Blazor would re-render after.
+        StateHasChanged();
+    }
+
+    private static TimeSpan UntilMidnight(DateTimeOffset now) => now.Date.AddDays(1) - now.DateTime;
 
     private static bool IsSwitchedOn(string? value) =>
         value?.ToLowerInvariant() is "true" or "1" or "yes" or "on";
@@ -105,72 +149,126 @@ public partial class Game
     }
 
     // localStorage is reached through JS interop, which is only available once
-    // the page has rendered, so the stats and saved game are picked up here
-    // rather than in OnInitialized. Each is applied only if the player has not
-    // moved on while it was loading: a game they already started, or a result
-    // they already recorded, wins over the stored one.
+    // the page has rendered, so the stats and saved games are picked up here
+    // rather than in OnInitialized; play stays disabled until they are in. From
+    // then on the page listens for other tabs writing to storage.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
 
-        var statsBeforeLoad = GameState.Stats;
-        var storedStats = await Storage.LoadStatsAsync();
-        var statsRestored = storedStats is not null
-            && ReferenceEquals(GameState.Stats, statsBeforeLoad)
-            && GameState.TryRestoreStats(storedStats);
+        await SyncWithStorageAsync();
+        var coachOn = await Storage.LoadCoachAsync();
+        if (_closing.IsCancellationRequested) return;
 
-        var savedGame = await Storage.LoadGameAsync();
-        var gameRestored = savedGame is not null && GameState.CanRestoreFreePlay && GameState.TryRestore(savedGame);
-        if (gameRestored)
+        _coachOn = coachOn ?? false;
+
+        _isLoadingSavedState = false;
+        _storageListener = DotNetObjectReference.Create(this);
+        await Storage.WatchAsync(_storageListener);
+
+        // Loaded outside any event handler, so Blazor does not re-render on its own.
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // Called by the browser when another tab has written to storage; the page listens only
+    // once its first load is done.
+    [JSInvokable("OnStoredStateChanged")]
+    public async Task OnStoredStateChangedAsync()
+    {
+        await SyncWithStorageAsync();
+
+        // Called from JavaScript, outside any event handler Blazor would re-render after.
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _closing.Cancel();
+        _closing.Dispose();
+        _midnightTimer?.Dispose();
+        if (_storageListener is null) return;
+
+        try
+        {
+            await Storage.UnwatchAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is already gone, and its listener with it.
+        }
+
+        _storageListener.Dispose();
+    }
+
+    // Two tabs share one storage, and the browser's report of the other tab's writes can
+    // come late or not at all (a tab restored from the back-forward cache misses them). So
+    // every move reads storage first and plays on what it holds, rather than writing over
+    // it. Returns whether the game on screen changed, in which case its board is cleared.
+    private async Task<bool> SyncWithStorageAsync()
+    {
+        ReadToday();
+        var replaced = GameState.ApplyStored(await Storage.LoadAsync(), Today);
+        if (replaced)
         {
             ResetBoardInput();
         }
 
-        var savedDaily = await Storage.LoadDailyGameAsync();
-        var dailyRestored = savedDaily is not null && GameState.DailyDate is null && GameState.TryRestoreDaily(savedDaily, Today);
-
-        var savedEvil = await Storage.LoadEvilGameAsync();
-        var evilRestored = savedEvil is not null && !GameState.HasEvilGame && GameState.TryRestoreEvil(savedEvil);
-
-        // Restored outside any event handler, so Blazor does not re-render on its own.
-        if (statsRestored || gameRestored || dailyRestored || evilRestored)
-        {
-            await InvokeAsync(StateHasChanged);
-        }
+        return replaced;
     }
 
     private async Task StartNewGame()
     {
+        await SyncWithStorageAsync();
         var statsBefore = GameState.Stats;
         GameState.StartNewGame();
         ResetBoardInput();
         await SaveProgressAsync(statsBefore);
     }
 
-    private void ToggleCoach() => _coachOn = !_coachOn;
-
-    private void OpenFreePlay()
+    // Remembered in storage, like the game, so a reload doesn't switch the coach off.
+    private async Task ToggleCoach()
     {
+        _coachOn = !_coachOn;
+        await Storage.SaveCoachAsync(_coachOn);
+    }
+
+    // Pressing the mode already on screen changes nothing, the pegs placed included.
+    private async Task OpenFreePlay()
+    {
+        if (IsFreePlay) return;
+
+        await SyncWithStorageAsync();
         GameState.ShowFreePlay();
         ResetBoardInput();
     }
 
-    private void OpenEvil()
+    private async Task OpenEvil()
     {
+        if (IsEvil) return;
+
+        await SyncWithStorageAsync();
         GameState.StartEvil();
         ResetBoardInput();
     }
 
     private async Task StartNewEvilGame()
     {
+        await SyncWithStorageAsync();
         var statsBefore = GameState.Stats;
         GameState.StartNewEvilGame();
         ResetBoardInput();
         await SaveProgressAsync(statsBefore);
     }
 
-    private void OpenDaily()
+    // Storage is read first, so a puzzle another tab has played or finished today opens as
+    // it stands rather than afresh.
+    private async Task OpenDaily()
     {
+        // Read first: the puzzle on screen may have become yesterday's since the last read.
+        ReadToday();
+        if (IsShowingTodaysDaily) return;
+
+        await SyncWithStorageAsync();
         GameState.StartDaily(Today);
         ResetBoardInput();
     }
@@ -194,6 +292,8 @@ public partial class Game
         return (GameState.Mode, GameState.DailyDate, GameState.HasWon) switch
         {
             (GameMode.Daily, { } date, true) => $"You cracked Daily #{DailyPuzzle.NumberFor(date)} in {guesses} guess{plural}!",
+            // After midnight the banner above already says the new puzzle is out.
+            (GameMode.Daily, { } date, false) when date < Today => $"Daily #{DailyPuzzle.NumberFor(date)} kept its secret.",
             (GameMode.Daily, { } date, false) => $"Daily #{DailyPuzzle.NumberFor(date)} kept its secret. A new puzzle starts at midnight.",
             (GameMode.Evil, _, true) => $"You beat the Evil Code Maker in {guesses} guess{plural}!",
             (GameMode.Evil, _, false) => "The Evil Code Maker got away. It settled on the code shown above.",
@@ -224,9 +324,13 @@ public partial class Game
 
     // Saves the game on screen after every move, and the stats only when the
     // move changed them (a game ended or was abandoned). GameStats is immutable,
-    // so a changed record is a different instance.
+    // so a changed record is a different instance. Only free-play games change the
+    // stats, and New Game, which can abandon one, always shows free play, so changed
+    // stats are saved with the free-play game in a single write.
     private async Task SaveProgressAsync(GameStats statsBefore)
     {
+        var statsChanged = !ReferenceEquals(GameState.Stats, statsBefore);
+
         if (IsDaily)
         {
             if (IsShowingTodaysDaily && GameState.CreateSavedDailyGame() is { } savedDaily)
@@ -243,12 +347,7 @@ public partial class Game
         }
         else if (GameState.CreateSavedGame() is { } savedGame)
         {
-            await Storage.SaveGameAsync(savedGame);
-        }
-
-        if (!ReferenceEquals(GameState.Stats, statsBefore))
-        {
-            await Storage.SaveStatsAsync(GameState.Stats);
+            await (statsChanged ? Storage.SaveGameAndStatsAsync(savedGame, GameState.Stats) : Storage.SaveGameAsync(savedGame));
         }
     }
 
@@ -324,6 +423,14 @@ public partial class Game
 
         // Every slot is non-null here, guarded immediately above.
         var guess = _guessSlots.Select(slot => slot!.Value).ToArray();
+
+        // The guess was made on a board another tab has since played on.
+        if (await SyncWithStorageAsync())
+        {
+            _submitError = "This game was played on in another tab, so your guess was not submitted.";
+            return;
+        }
+
         var statsBefore = GameState.Stats;
 
         if (GameState.TrySubmitGuess(guess, out _, out var error))
