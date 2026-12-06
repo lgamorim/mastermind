@@ -1,6 +1,8 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Mastermind.Core;
 using NSubstitute;
@@ -54,7 +56,7 @@ public class ConsoleAppRunnerTests
 
         runner.Run(["DEBUG"]);
 
-        output.ToString().Should().Contain("[^] The Code Maker has played.");
+        CollapseSpaces(LineAfter(output.ToString(), "[^] The Code Maker has played.")).Should().Be("● Red ● Blue ● Yellow ● Green");
         output.ToString().Should().NotContain("[X] [X] [X] [X]");
     }
 
@@ -154,7 +156,7 @@ public class ConsoleAppRunnerTests
 
         // Collapse runs of spaces/tabs so the assertion is independent of the
         // board's column padding (the play echo uses single spaces).
-        var text = System.Text.RegularExpressions.Regex.Replace(output.ToString(), "[ \t]+", " ");
+        var text = Regex.Replace(output.ToString(), "[ \t]+", " ");
         text.Should().Contain("# Guess Feedback");
         // The first guess row is echoed once when played, then reprinted on the
         // history board for every subsequent render -> it must appear more than once.
@@ -225,6 +227,33 @@ public class ConsoleAppRunnerTests
         // The abandoned round leaves the 1:0 tally from round 1 untouched.
         output.ToString().Should().Contain("Code Breaker wins: 1");
         output.ToString().Should().Contain("Code Maker wins: 0");
+    }
+
+    [Fact]
+    public void Should_ShowTheFinalScore_When_QuitCommandEndsALaterRound()
+    {
+        var input = string.Join(Environment.NewLine,
+            "Red Blue Yellow Green", // win round 1
+            "y",                     // play again
+            "/quit");                // abandon round 2
+        var output = new StringWriter();
+        var runner = CreateRunner(input: input, output: output);
+
+        runner.Run([]);
+
+        output.ToString().Should().Contain("[i] Final score - Code Breaker 1 : 0 Code Maker.");
+    }
+
+    [Fact]
+    public void Should_DrawTheBoardOnce_When_QuitCommandFollowsAGuess()
+    {
+        var input = string.Join(Environment.NewLine, "Red Red Red Red", "/quit");
+        var output = new StringWriter();
+        var runner = CreateRunner(input: input, output: output);
+
+        runner.Run([]);
+
+        CountOccurrences(output.ToString(), "[i] Board so far:").Should().Be(1);
     }
 
     [Fact]
@@ -340,15 +369,70 @@ public class ConsoleAppRunnerTests
     }
 
     [Fact]
-    public void Should_EndGame_When_InputReachesEndOfStream()
+    public void Should_EndTheSessionWithoutALoss_When_InputEndsAtAGuessPrompt()
     {
         var output = new StringWriter();
-        var runner = CreateRunner(input: string.Empty, output: output);
+        var runner = CreateRunner(input: "Red Red Red Red", output: output);
 
         var exitCode = runner.Run([]);
 
         exitCode.Should().Be(0);
-        output.ToString().Should().Contain("[^] Code Maker wins!");
+        output.ToString().Should().Contain("[i] The secret code was:");
+        output.ToString().Should().NotContain("Code Maker wins!");
+        output.ToString().Should().NotContain("Better luck next time");
+        output.ToString().Should().NotContain("Play again?");
+    }
+
+    [Fact]
+    public void Should_ShowTheFinalScore_When_InputEndsAtAGuessPrompt()
+    {
+        var input = string.Join(Environment.NewLine,
+            "Red Blue Yellow Green", // win round 1
+            "y");                    // play again, then input ends
+        var output = new StringWriter();
+        var runner = CreateRunner(input: input, output: output);
+
+        runner.Run([]);
+
+        output.ToString().Should().Contain("[i] Final score - Code Breaker 1 : 0 Code Maker.");
+    }
+
+    [Fact]
+    public void Should_EndTheLastLine_When_InputEndsAtThePlayAgainPrompt()
+    {
+        var output = new StringWriter();
+        var runner = CreateRunner(input: "Red Blue Yellow Green", output: output);
+
+        runner.Run([]);
+
+        output.ToString().Should().EndWith(Environment.NewLine);
+    }
+
+    [Fact]
+    public void Should_EndEveryLineTheSameWay_When_AGameIsPlayed()
+    {
+        var input = string.Join(Environment.NewLine, "/help", "Red Red Red Red", "Red Blue Yellow Green", "n");
+        var output = new StringWriter();
+        var runner = CreateRunner(input: input, output: output);
+
+        runner.Run([]);
+
+        output.ToString().Replace(Environment.NewLine, string.Empty).Should().NotContainAny("\r", "\n");
+    }
+
+    [Fact]
+    public void Should_WriteEverythingThroughTheConsole_When_TheConsoleIsRecorded()
+    {
+        var input = string.Join(Environment.NewLine, "/help", "Red Blue Yellow Green", "n");
+        var recorder = CreateConsole(new StringWriter()).CreateRecorder();
+        var runner = new ConsoleAppRunner(CreateSecretCodeGenerator(SecretCode), new StringReader(input), recorder, new StringWriter());
+
+        runner.Run([]);
+
+        var recording = recorder.ExportText();
+        recording.Should().Contain("Welcome to MASTERMIND!");
+        recording.Should().Contain("How to play");
+        recording.Should().Contain("Play again?");
     }
 
     [Fact]
@@ -452,6 +536,73 @@ public class ConsoleAppRunnerTests
     }
 
     [Fact]
+    public void Should_NotDrawTheWhitePegInATerminalWhite_When_TheConsoleSupportsColor()
+    {
+        // ANSI colors 7 and 15 follow the terminal's theme, and a light theme
+        // draws them close to its own background.
+        var output = new StringWriter();
+        var runner = new ConsoleAppRunner(
+            CreateSecretCodeGenerator(SecretCode),
+            new StringReader("White White White White"),
+            CreateConsole(output, color: true),
+            new StringWriter());
+
+        runner.Run([]);
+
+        output.ToString().Should().NotContainAny("\u001b[38;5;7m", "\u001b[38;5;15m");
+    }
+
+    [Fact]
+    public void Should_DrawGreenInBrightGreen_When_TheConsoleSupportsColor()
+    {
+        var output = new StringWriter();
+        var runner = new ConsoleAppRunner(
+            CreateSecretCodeGenerator(SecretCode),
+            new StringReader("Red Blue Yellow Green"),
+            CreateConsole(output, color: true),
+            new StringWriter());
+
+        runner.Run([]);
+
+        output.ToString().Should().Contain("\u001b[38;5;10m");
+        output.ToString().Should().NotContain("\u001b[38;5;2m");
+    }
+
+    [Fact]
+    public void Should_KeepEachPegWhole_When_TheConsoleIsNarrow()
+    {
+        var input = string.Join(Environment.NewLine, "Yellow Yellow Yellow Yellow", "Red Blue Yellow Green");
+        var output = new StringWriter();
+        var runner = new ConsoleAppRunner(
+            CreateSecretCodeGenerator(SecretCode),
+            new StringReader(input),
+            CreateConsole(output, width: 30),
+            new StringWriter());
+
+        runner.Run([]);
+
+        // A line that starts with a color name lost its dot to the line above.
+        var startsWithAColor = new Regex($@"^\s*({string.Join("|", Enum.GetNames<CodePeg>())})\b");
+        output.ToString().Split('\n').Should().NotContain(line => startsWithAColor.IsMatch(line));
+    }
+
+    [Fact]
+    public void Should_WriteOnlyAscii_When_TheOutputCannotEncodeUnicode()
+    {
+        // Secret is Red Blue Yellow Green: Red Red Blue Blue scores one filled and one hollow dot.
+        var input = string.Join(Environment.NewLine, "/help", "Red Red Blue Blue", "Red Blue Yellow Green");
+        var output = new AsciiStringWriter();
+        var runner = new ConsoleAppRunner(CreateSecretCodeGenerator(SecretCode), new StringReader(input), CreateConsole(output), new StringWriter());
+
+        runner.Run([]);
+
+        output.ToString().Should().MatchRegex(@"^[\x00-\x7F]*$");
+        output.ToString().Should().Contain("* = right color in the right position.");
+        output.ToString().Should().Contain("o = right color in the wrong position.");
+        LineAfter(output.ToString(), "[^] The Code Maker has responded:").Should().Be("* o");
+    }
+
+    [Fact]
     public void Should_WritePlainText_When_TheConsoleHasNoColor()
     {
         var output = new StringWriter();
@@ -475,7 +626,7 @@ public class ConsoleAppRunnerTests
         runner.Run([]);
 
         output.ToString().Should().Contain(
-            "    How to play: type 4 color names separated by spaces (for example: Red Blue Green Yellow)." + Environment.NewLine);
+            "    How to play: type 4 color names separated by spaces (for example: Red Blue Yellow Green)." + Environment.NewLine);
     }
 
     [Fact]
@@ -667,26 +818,32 @@ public class ConsoleAppRunnerTests
     }
 
     // A console writing to the given writer: plain text by default, as when
-    // output is redirected, or ANSI-colored. It keeps Spectre's default width
-    // for a non-terminal writer (80 columns), the width a redirected run gets.
-    private static IAnsiConsole CreateConsole(TextWriter writer, bool color = false) =>
-        AnsiConsole.Create(new AnsiConsoleSettings
+    // output is redirected, or ANSI-colored. Its width is set here, 80 columns
+    // unless a test says otherwise, because Spectre would otherwise read it
+    // from the terminal running the tests.
+    private static IAnsiConsole CreateConsole(TextWriter writer, bool color = false, int width = 80)
+    {
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
         {
             Ansi = color ? AnsiSupport.Yes : AnsiSupport.No,
             ColorSystem = color ? ColorSystemSupport.TrueColor : ColorSystemSupport.NoColors,
             Interactive = InteractionSupport.No,
             Out = new AnsiConsoleOutput(writer),
         });
+        console.Profile.Width = width;
+        return console;
+    }
 
     // Collapses runs of spaces and tabs so assertions do not depend on padding.
     private static string CollapseSpaces(string text) =>
-        System.Text.RegularExpressions.Regex.Replace(text, "[ \t]+", " ");
+        Regex.Replace(text, "[ \t]+", " ");
 
     // The trimmed text of the first non-blank line after the first line containing marker.
     private static string LineAfter(string text, string marker)
     {
         var lines = text.Split('\n').Select(line => line.Trim()).ToList();
         var markerIndex = lines.FindIndex(line => line.Contains(marker, StringComparison.Ordinal));
+        markerIndex.Should().BeGreaterThanOrEqualTo(0, $"the output should have a line containing \"{marker}\"");
         return lines.Skip(markerIndex + 1).First(line => line.Length > 0);
     }
 
@@ -709,6 +866,13 @@ public class ConsoleAppRunnerTests
         secretCodeGenerator.Generate(Arg.Any<int>()).Returns(secretCode);
 
         return secretCodeGenerator;
+    }
+
+    // A writer whose encoding has no characters beyond ASCII, as when output is
+    // redirected on a Windows console set to a legacy code page.
+    private sealed class AsciiStringWriter : StringWriter
+    {
+        public override Encoding Encoding => Encoding.ASCII;
     }
 
     private sealed class MutatingReader(TextReader inner, Action onReadLine) : TextReader

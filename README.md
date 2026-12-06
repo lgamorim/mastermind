@@ -118,9 +118,9 @@ When the game starts:
 4. After each guess, the board so far is shown as a table, with each code peg drawn as a colored `●` next to its color name.
 5. Keep guessing until you crack the code or run out of your 10 attempts.
 
-Colors appear in terminals that support them. When output is redirected, or the `NO_COLOR` environment variable is set, the game prints plain text, and the color names still say which peg is which.
+Colors appear in terminals that support them. When output is redirected, or the `NO_COLOR` environment variable is set, the game prints plain text, and the color names still say which peg is which. Redirected output on Windows keeps the console's code page, so a program reading it decodes it correctly; if that code page has no `●` and `○`, the game writes `*` and `o` instead and draws the board in ASCII.
 
-Type `/coach` at any prompt to turn the coach on or off for the rest of the session. After each guess it prints how many codes still fit the feedback, and warns when a guess could not have been the code given earlier feedback. Typing `/coach` doesn't use up a guess.
+Type `/coach` at a guess prompt to turn the coach on or off for the rest of the session. After each guess it prints how many codes still fit the feedback, and warns when a guess could not have been the code given earlier feedback. Typing `/coach` doesn't use up a guess.
 
 #### Evil mode (console app)
 
